@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speaker Notes — AI Launchpad Week 5</title>
+    <style>
+        :root {
+            --bg: #1a1a1a;
+            --surface: #242424;
+            --text: #f0f0f0;
+            --muted: #999;
+            --accent: #ff6b6b;
+            --green: #6bcf7f;
+            --blue: #6bb3ff;
+            --yellow: #ffd166;
+            --purple: #b68dff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+            padding: 1.5rem;
+            font-size: 17px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--accent);
+            margin-bottom: 1.5rem;
+        }
+
+        .header h1 { font-size: 1.6rem; color: var(--accent); }
+
+        .timer {
+            font-size: 2.2rem;
+            font-weight: 700;
+            font-family: 'Cascadia Code', monospace;
+            color: var(--green);
+            cursor: pointer;
+        }
+
+        .timer.running { color: var(--yellow); }
+        .timer.over { color: var(--accent); animation: pulse 1s infinite; }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        .block {
+            background: var(--surface);
+            border-radius: 8px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--muted);
+        }
+
+        .block.current { border-left-color: var(--green); box-shadow: 0 0 15px rgba(107,207,127,0.1); }
+        .block.done { opacity: 0.5; }
+
+        .block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+        }
+
+        .block-title { font-size: 1.35rem; font-weight: 700; }
+
+        .block-time {
+            background: rgba(255,255,255,0.1);
+            padding: 0.25rem 0.7rem;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--yellow);
+        }
+
+        .note {
+            margin-bottom: 0.7rem;
+            padding-left: 1rem;
+            border-left: 2px solid rgba(255,255,255,0.1);
+            font-size: 1.05rem;
+            line-height: 1.55;
+        }
+
+        .note.say { border-left-color: var(--blue); }
+        .note.do { border-left-color: var(--green); }
+        .note.warn { border-left-color: var(--accent); }
+
+        .note-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .note.say .note-label { color: var(--blue); }
+        .note.do .note-label { color: var(--green); }
+        .note.warn .note-label { color: var(--accent); }
+
+        .note a {
+            color: var(--blue);
+            text-decoration: underline;
+            word-break: break-all;
+        }
+        .note a:hover { color: var(--accent); }
+
+        /* Bullet beats — scannable cues, not scripts */
+        ul.beats { list-style: none; padding: 0; margin: 0.35rem 0 0 0; }
+        ul.beats > li {
+            padding: 0.3rem 0 0.3rem 1.3rem;
+            position: relative;
+            line-height: 1.5;
+        }
+        ul.beats > li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            top: 0.3rem;
+            color: var(--muted);
+        }
+        .note.say ul.beats > li::before { color: var(--blue); }
+        .note.do ul.beats > li::before { color: var(--green); }
+        ul.beats strong { color: var(--text); }
+        .note.say ul.beats strong { color: var(--blue); }
+        ul.beats ul { list-style: none; padding-left: 1rem; margin: 0.2rem 0; }
+        ul.beats ul > li {
+            padding: 0.15rem 0 0.15rem 1rem;
+            position: relative;
+            font-size: 0.98rem;
+            color: var(--muted);
+        }
+        ul.beats ul > li::before {
+            content: '–';
+            position: absolute;
+            left: 0;
+            top: 0.15rem;
+            color: var(--muted);
+        }
+        .quote {
+            font-style: italic;
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-top: 0.4rem;
+            padding-left: 0.6rem;
+            border-left: 2px solid rgba(255,255,255,0.1);
+        }
+        .transition {
+            background: rgba(182,141,255,0.1);
+            border: 1px solid rgba(182,141,255,0.3);
+            border-radius: 6px;
+            padding: 0.7rem 1rem;
+            margin: 0.9rem 0;
+            font-style: italic;
+            font-size: 1rem;
+            color: var(--purple);
+        }
+
+        /* Collapsible — for conditional/contingency content ("if X happens") */
+        details.collapsible {
+            background: rgba(255,209,102,0.06);
+            border: 1px dashed rgba(255,209,102,0.35);
+            border-radius: 6px;
+            padding: 0.5rem 0.9rem;
+            margin: 0.6rem 0;
+        }
+        details.collapsible[open] { background: rgba(255,209,102,0.1); }
+        details.collapsible summary {
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--yellow);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            list-style: none;
+            padding: 0.2rem 0;
+        }
+        details.collapsible summary::before {
+            content: '▸ ';
+            display: inline-block;
+            transition: transform 0.15s;
+        }
+        details.collapsible[open] summary::before { content: '▾ '; }
+        details.collapsible summary::-webkit-details-marker { display: none; }
+        details.collapsible .collapsible-body {
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid rgba(255,209,102,0.2);
+            line-height: 1.5;
+        }
+
+        .checklist { list-style: none; margin: 0.5rem 0; }
+        .checklist li { padding: 0.35rem 0; font-size: 1rem; cursor: pointer; }
+        .checklist li::before { content: '☐ '; color: var(--muted); }
+        .checklist li.checked::before { content: '☑ '; color: var(--green); }
+        .checklist li.checked { text-decoration: line-through; opacity: 0.6; }
+
+        .shortcuts {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            background: var(--surface);
+            padding: 0.8rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--muted);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .shortcuts kbd {
+            background: rgba(255,255,255,0.1);
+            padding: 0.1rem 0.4rem;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+
+        .block-nav {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .block-nav button {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text);
+            padding: 0.4rem 0.85rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .block-nav button:hover { background: rgba(255,255,255,0.1); }
+        .block-nav button.active { background: var(--accent); border-color: var(--accent); }
+
+        hr { border: none; border-top: 1px solid rgba(255,255,255,0.05); margin: 0.5rem 0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎙️ Speaker Notes — Week 5</h1>
+        <div class="timer" id="timer" onclick="toggleTimer()">00:00</div>
+    </div>
+
+    <div class="block-nav">
+        <button onclick="scrollToBlock('about')" class="active">About</button>
+        <button onclick="scrollToBlock(0)">Journey</button>
+        <button onclick="scrollToBlock(1)">Demo</button>
+        <button onclick="scrollToBlock(2)">Why It Matters</button>
+        <button onclick="scrollToBlock(3)">Techniques</button>
+        <button onclick="scrollToBlock(4)">NotebookLM</button>
+        <button onclick="scrollToBlock(5)">Build</button>
+        <button onclick="scrollToBlock('ideas')">Ideas</button>
+        <button onclick="scrollToBlock(6)">Share</button>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div class="block" id="block-checklist">
+        <div class="block-header">
+            <span class="block-title">⚙️ Pre-Session Checklist</span>
+            <span class="block-time">Before start</span>
+        </div>
+        <ul class="checklist">
+            <li onclick="this.classList.toggle('checked')">Workshop HTML open in a tab — share link in Teams chat at start</li>
+            <li onclick="this.classList.toggle('checked')">Gemini tab 1 — "AI Career Navigator" Gem ready to demo (with all 3 knowledge files uploaded: ai-job-market-data.md, ai-skills-landscape.md, ai-career-scenarios-2030.md)</li>
+            <li onclick="this.classList.toggle('checked')">Gemini tab 2 — blank Gem creation page (for live build later)</li>
+            <li onclick="this.classList.toggle('checked')">NotebookLM — notebook "AI &amp; The Future of Work" with sources loaded (WEF report page, IMF blog, O'Reilly trends article), mind map + audio overview pre-generated</li>
+            <li onclick="this.classList.toggle('checked')">Teams chat open — ready to paste system prompt template + knowledge file templates</li>
+            <li onclick="this.classList.toggle('checked')">This speaker notes page on second screen</li>
+            <li onclick="this.classList.toggle('checked')">Backup demo prompt ready (in case the live one underwhelms)</li>
+            <li onclick="this.classList.toggle('checked')">Screen sharing on correct screen</li>
+        </ul>
+    </div>
+
+    <!-- BLOCK ABOUT -->
+    <div class="block" id="block-about">
+        <div class="block-header">
+            <span class="block-title">👋 About Me</span>
+            <span class="block-time">Opening</span>
+        </div>
+        <div class="note say">
+            <div class="note-label">SAY</div>
+            Keep it to ~45 seconds. One line on role, one line on why AI/agents, one line on what makes today different from a generic workshop. Don't read the slide — land the credibility, then move on.
+        </div>
+    </div>
+
+    <!-- BLOCK 0: JOURNEY -->
+    <div class="block" id="block-0">
+        <div class="block-header">
+            <span class="block-title">📍 Your Journey So Far</span>
+            <span class="block-time">0:00 → 3:00</span>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Show the "Your Journey" slide on the workshop page. Point to each week pill briefly.
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Quick recap</div>
+            <ul class="beats">
+                <li><strong>Week 1:</strong> good prompts — Role + Context + Task + Format</li>
+                <li><strong>Week 2:</strong> content — NotebookLM / ElevenLabs / HeyGen</li>
+                <li><strong>Week 3:</strong> apps without code — Claude as design partner</li>
+                <li><strong>Week 4:</strong> automation — Make.com + Power Automate</li>
+            </ul>
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Today we level up</div>
+            <ul class="beats">
+                <li>Stop crafting one clever prompt at a time</li>
+                <li>Build an AI that <strong>already knows your context</strong> — every single time</li>
+                <li><strong>No repeating yourself.</strong> No explaining from scratch.</li>
+            </ul>
+        </div>
+
+        <div class="transition">
+            TRANSITION: "Let me show you what that looks like in practice. Watch this."
+        </div>
+    </div>
+
+    <!-- BLOCK 1: DEMO -->
+    <div class="block" id="block-1">
+        <div class="block-header">
+            <span class="block-title">🎯 Live Demo</span>
+            <span class="block-time">3:00 → 8:00</span>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Open the "AI Career Navigator" Gem (3 knowledge files already loaded: ai-job-market-data.md, ai-skills-landscape.md, ai-career-scenarios-2030.md). Paste the EXACT text below. Let it generate LIVE — don't pre-generate. Let participants watch the streaming output cite real statistics from the uploaded files.
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — before pasting</div>
+            <ul class="beats">
+                <li><strong>Show of hands:</strong> "who's wondered in the last 6 months if AI might make your role obsolete?"</li>
+                <li>That anxiety is everywhere right now</li>
+                <li>Most LinkedIn takes = AI doom <em>or</em> "just learn to prompt" copium — <strong>neither is useful</strong></li>
+                <li><strong>What if</strong> your AI assistant answered with ACTUAL DATA — WEF, IMF, Goldman Sachs?</li>
+                <li>"I built one. Watch."</li>
+            </ul>
+        </div>
+
+        <div class="note warn">
+            <div class="note-label">EXACT PROMPT TO PASTE INTO THE GEM</div>
+            I'm a junior data analyst with 2 years of experience. My day-to-day is mostly SQL queries, building dashboards in Tableau, and presenting weekly reports to my team lead. I've been hearing that AI can now do most of this. Should I be worried? What should I actually focus on learning to stay relevant? Be specific — I don't want generic "learn AI" advice.
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — after output streams (notice 3 things)</div>
+            <ul class="beats">
+                <li><strong>ONE — Real numbers.</strong> "60% of jobs in advanced economies AI-impacted" — IMF, Jan 2026. Not a vibe.</li>
+                <li><strong>TWO — Differentiates risk in YOUR role.</strong>
+                    <ul>
+                        <li>At risk: routine SQL, basic viz</li>
+                        <li>Safe: defining questions, data quality, stakeholder comms</li>
+                    </ul>
+                </li>
+                <li><strong>THREE — Concrete skill roadmap.</strong> Data Eng +29%, RAG zero → PyTorch-level. Stress-tested against scenarios.</li>
+                <li><strong>Why?</strong> Real research files uploaded — grounded, not generic</li>
+                <li>Same Gem also does: skill comparisons, pivot evaluation, "what to learn next"</li>
+                <li><strong>"By the end of this session — you build one. For free."</strong></li>
+            </ul>
+        </div>
+
+        <details class="collapsible">
+            <summary>If Gemini is slow — narrate while it generates</summary>
+            <div class="collapsible-body">
+                "Notice it starts with WINS — forcing me to lead with impact, not chronology. Then GROWTH AREAS — watch how it reframes my confrontation issue as a growth investment, not an apology. It's following a structured process I defined."
+            </div>
+        </details>
+
+        <div class="transition">
+            TRANSITION: "So how does this work? Let me explain what's actually going on — because once you understand it, you can build anything."
+        </div>
+    </div>
+
+    <!-- BLOCK 2: WHY IT MATTERS -->
+    <div class="block" id="block-2">
+        <div class="block-header">
+            <span class="block-title">🧠 From Prompts to Persistent Assistants</span>
+            <span class="block-time">8:00 → 18:00</span>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Scroll to the "Evolution" slide. Show the 3-row comparison table (basic prompt → context-rich → custom assistant).
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — The comparison</div>
+            <ul class="beats">
+                <li>Week 1: row 1 → row 2 (adding context makes it better)</li>
+                <li>Today: row 2 → row 3 — context <strong>baked in</strong></li>
+                <li>You don't repeat yourself. Consistent every time.</li>
+            </ul>
+        </div>
+
+        <hr>
+
+        <div class="note say">
+            <div class="note-label">SAY — 3 Pillars</div>
+            <ul class="beats">
+                <li>Every assistant — Gem, Custom GPT, Copilot Studio — has the same 3 pillars:
+                    <ul>
+                        <li><strong>Instructions</strong> — who it is, how it behaves</li>
+                        <li><strong>Knowledge</strong> — documents it references</li>
+                        <li><strong>Actions</strong> — APIs and tools</li>
+                    </ul>
+                </li>
+                <li><strong>Today:</strong> master the first two</li>
+                <li><strong>Weeks 7–8:</strong> add Actions → your assistant becomes a true agent that acts autonomously</li>
+            </ul>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Point to the 3 Pillars visual. Emphasize the "Today ✓" vs "Weeks 7-8" labels.
+        </div>
+
+        <hr>
+
+        <div class="note say">
+            <div class="note-label">SAY — Context Engineering</div>
+            <ul class="beats">
+                <li>Quick reframe — Week 1 called this "prompt engineering"</li>
+                <li>2025–26 term: <strong>Context Engineering</strong></li>
+                <li>Not one clever sentence — designing the <strong>entire information environment</strong> the AI operates in</li>
+                <li>The system prompt = the <strong>backbone</strong></li>
+            </ul>
+        </div>
+
+        <div class="transition">
+            TRANSITION: "So what goes INTO a great system prompt? Let me give you the exact techniques."
+        </div>
+    </div>
+
+    <!-- BLOCK 3: TECHNIQUES -->
+    <div class="block" id="block-3">
+        <div class="block-header">
+            <span class="block-title">🛠️ Advanced Techniques</span>
+            <span class="block-time">18:00 → 38:00</span>
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — CO-STAR</div>
+            <ul class="beats">
+                <li>A framework for when you're staring at a blank system prompt</li>
+                <li><strong>CO-STAR</strong> = Context, Objective, Style, Tone, Audience, Response format</li>
+                <li>Checklist so you don't miss anything</li>
+            </ul>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Scroll to CO-STAR grid. Walk through each letter (~60 seconds total).
+        </div>
+
+        <hr>
+
+        <div class="note say">
+            <div class="note-label">SAY — #1 Few-Shot</div>
+            <ul class="beats">
+                <li><strong>Most impactful</strong> for non-developers</li>
+                <li>Don't <strong>tell</strong> AI what good looks like — <strong>show</strong> 2–3 examples</li>
+                <li>Demo case: resume bullets ("Managed X, worked with Y, improved Z")</li>
+                <li>Show 3 weak→strong rewrites → model picks up the pattern instantly</li>
+            </ul>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Show two-column comparison (resume bullets). Optionally live-demo in Gemini for impact — the difference is visceral.
+        </div>
+
+        <hr>
+
+        <div class="note say">
+            <div class="note-label">SAY — #2 Chain-of-Thought</div>
+            <ul class="beats">
+                <li>Add <strong>"Think through this step by step"</strong></li>
+                <li>Demo case: two job offers — one in hand, one tentative</li>
+                <li>Without CoT → "bird in hand" answer in 2 seconds</li>
+                <li>With CoT → surfaces negotiation moves + risks that change the decision</li>
+            </ul>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Show CoT comparison (two-offers question).
+        </div>
+
+        <hr>
+
+        <div class="note say">
+            <div class="note-label">SAY — #3 Tree of Thoughts</div>
+            <ul class="beats">
+                <li>Instead of one reasoning path — <strong>three experts debating</strong></li>
+                <li>Demo case: 28-yo data analyst — stay / pivot / sabbatical</li>
+                <li>Career coach vs recruiter vs CFO land in different places</li>
+                <li>This is how Gemini 2.5 "thinking mode" works internally</li>
+            </ul>
+        </div>
+
+        <hr>
+
+        <div class="note say">
+            <div class="note-label">SAY — #4 Structured Output</div>
+            <ul class="beats">
+                <li>Tell AI <strong>exactly</strong> what format</li>
+                <li>Pain: paste job posting → "is this a good fit?" → 4 paragraphs of mush</li>
+                <li>Structured = role essence / must-haves / red flags / salary band / who it's really for</li>
+                <li>Drops straight into your job-hunt tracker</li>
+            </ul>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Show structured vs unstructured comparison (job posting parsing).
+        </div>
+
+        <hr>
+
+        <div class="note say">
+            <div class="note-label">SAY — #5 Prompt Chaining (the game-changer)</div>
+            <ul class="beats">
+                <li>Break complex tasks into steps</li>
+                <li>Each step outputs <strong>structured data (JSON)</strong> that feeds the next</li>
+                <li>Model does <strong>analysis FIRST, writes SECOND</strong></li>
+                <li>Let me show you the difference</li>
+            </ul>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Open prompt-chaining-demo.html in a new tab. Expand the input accordions briefly to show the scenario: "Real scenario — you're a teacher transitioning to tech. Here's the job posting, here's her experience. She wants a cover letter opening that gets a phone screen." Collapse them back, then walk through the prompts side-by-side.
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Why single-shot fails</div>
+            <ul class="beats">
+                <li><strong>Scenario:</strong> teacher → tech transition, needs cover-letter opener that gets a phone screen</li>
+                <li><strong>Single-shot:</strong> paste posting + experience + "be specific, don't be generic"
+                    <ul>
+                        <li>Output is GOOD — not terrible</li>
+                        <li>But leads with "6 years teaching in Title I." <strong>Obvious match. Every applicant has it.</strong></li>
+                    </ul>
+                </li>
+                <li><strong>Chained:</strong>
+                    <ul>
+                        <li><strong>Step 1 (JSON):</strong> extract posting requirements → finds <em>"translating data into community narratives"</em> = TOP priority</li>
+                        <li><strong>Step 2 (JSON):</strong> map background → DECIDES rarest qualification = <strong>$400K grants won by turning test data into stories</strong></li>
+                        <li><strong>Step 3 (write):</strong> leads with that, mirrors posting's language, preempts scale concern with tutoring growth numbers</li>
+                    </ul>
+                </li>
+                <li>Single-shot never did that analysis — it wasn't asked to</li>
+                <li><strong>That's the gap chaining fills.</strong></li>
+            </ul>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO — Optional live demo</div>
+            If time allows: run the single-shot in one tab, show the chained JSON outputs (pre-made) in another, then run Step 3 live. Put both final paragraphs on screen and ask: "Which one gets you the phone call?" Then paste both into the judge prompt and show the scored breakdown.
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Bridge to Week 7</div>
+            <ul class="beats">
+                <li>Today: copy-paste the JSON between steps manually</li>
+                <li>Week 7: Make.com automates step 1 → step 2 → step 3 without you touching it</li>
+            </ul>
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Tying it together</div>
+            <ul class="beats">
+                <li>Every technique maps into your system prompt:
+                    <ul>
+                        <li>Few-shot = EXAMPLE section</li>
+                        <li>CoT = "Think step by step"</li>
+                        <li>Structured output = FORMAT section</li>
+                    </ul>
+                </li>
+                <li>Not abstract — you'll use these in 10 minutes</li>
+            </ul>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO — Bonus reference (10 sec mention)</div>
+            Scroll to the "Going Deeper" callout under technique 5. Say: <em>"We covered 5 techniques today, but there are 30+ more out there. I put together a reference page with all of them — sources, when to use, when NOT to use — link is right here in the deck. Use it later if you want to go deeper."</em> Don't open the page live — just point and move on.
+        </div>
+
+        <div class="transition">
+            TRANSITION: "Now the Knowledge pillar — something you've used before but haven't seen everything it can do."
+        </div>
+    </div>
+
+    <!-- BLOCK 4: NOTEBOOKLM -->
+    <div class="block" id="block-4">
+        <div class="block-header">
+            <span class="block-title">📚 NotebookLM Power Features</span>
+            <span class="block-time">38:00 → 46:00</span>
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Narrative connection</div>
+            <ul class="beats">
+                <li>Week 2 used NotebookLM for summaries — it can do <strong>way more</strong></li>
+                <li>Remember the 3 pillars? NotebookLM <strong>IS</strong> the Knowledge pillar</li>
+                <li>Watch what happens when you load it with the right sources for a real question</li>
+            </ul>
+        </div>
+
+        <details class="collapsible">
+            <summary>Pre-session setup — notebook + sources (expand only before the session)</summary>
+            <div class="collapsible-body">
+            <strong>Notebook title:</strong> "AI &amp; The Future of Work — Research Base"<br><br>
+            <strong>Why this topic:</strong> Directly relevant to the audience (they're all wondering about AI's impact on careers). Uses real, authoritative sources. Shows NotebookLM's power when you load it with CONTRASTING perspectives — optimistic vs. cautious vs. data-heavy.<br><br>
+            <strong>Sources to upload — 5 real links (copy-paste straight into NotebookLM "Add source → Website / YouTube"):</strong><br><br>
+            1. <strong>WEF — Future of Jobs 2025 summary (website):</strong><br>
+            &nbsp;&nbsp;&nbsp;<a href="https://www.weforum.org/stories/2025/01/future-of-jobs-report-2025-jobs-of-the-future-and-the-skills-you-need-to-get-them/" target="_blank" rel="noopener">weforum.org — Jobs of the future & skills you need</a><br>
+            &nbsp;&nbsp;&nbsp;<em>→ 170M new jobs, 92M displaced, top growing skills. The definitive data source.</em><br><br>
+            2. <strong>IMF — New Skills and AI Reshaping Work (Jan 2026):</strong><br>
+            &nbsp;&nbsp;&nbsp;<a href="https://www.imf.org/en/blogs/articles/2026/01/14/new-skills-and-ai-are-reshaping-the-future-of-work" target="_blank" rel="noopener">imf.org — New Skills and AI Are Reshaping the Future of Work</a><br>
+            &nbsp;&nbsp;&nbsp;<em>→ Wage premiums for new skills, entry-level risk data, skill imbalance index.</em><br><br>
+            3. <strong>WEF — Four Futures for Jobs: AI and Talent in 2030 (Jan 2026):</strong><br>
+            &nbsp;&nbsp;&nbsp;<a href="https://www.weforum.org/stories/2026/01/here-are-four-ways-ais-impact-on-job-markets-might-take-shape/" target="_blank" rel="noopener">weforum.org — Four ways AI could reshape jobs by 2030</a><br>
+            &nbsp;&nbsp;&nbsp;<em>→ Scenario planning: Supercharged Progress vs. Age of Displacement vs. Co-Pilot Economy vs. Stalled Progress.</em><br><br>
+            4. <strong>O'Reilly — Technology Trends for 2025 (website):</strong><br>
+            &nbsp;&nbsp;&nbsp;<a href="https://www.oreilly.com/radar/technology-trends-for-2025/" target="_blank" rel="noopener">oreilly.com — Technology Trends for 2025</a><br>
+            &nbsp;&nbsp;&nbsp;<em>→ Skill-by-skill growth data: Prompt Engineering +456%, LangChain explosive, Python declining. Ground truth.</em><br><br>
+            5. <strong>Goldman Sachs — GenAI Could Raise GDP by 7% (website):</strong><br>
+            &nbsp;&nbsp;&nbsp;<a href="https://www.goldmansachs.com/insights/articles/generative-ai-could-raise-global-gdp-by-7-percent" target="_blank" rel="noopener">goldmansachs.com — Generative AI could raise global GDP by 7%</a><br>
+            &nbsp;&nbsp;&nbsp;<em>→ Macro-level economic impact: automation exposure, job creation precedent, $7T GDP potential.</em><br><br>
+            <strong>Pre-generate before session:</strong><br>
+            • Generate the Mind Map (takes ~30 sec) — will show connections between skill trends, job displacement, and scenarios<br>
+            • Generate the Audio Overview (takes 2-3 min) — two AI hosts debating optimistic vs. pessimistic takes on AI and jobs<br>
+            • Have one query ready to show live: "Based on all these sources, what are the 3 most important things a mid-career professional should do RIGHT NOW to stay relevant in an AI-driven economy? Cite specific numbers."
+            </div>
+        </details>
+
+        <div class="note do">
+            <div class="note-label">DO — Demo flow (6-7 min)</div>
+            1. Open the notebook. Show the 5 sources briefly: "I uploaded the WEF Future of Jobs Report, the IMF's January 2026 skills analysis, WEF's scenario planning report, O'Reilly's tech trends data, and Goldman Sachs' economic impact research. Five major institutions, different angles, all on the same question: what's happening to jobs and skills."<br><br>
+            2. Show the Mind Map → "Look — it found themes ACROSS all 5 sources. 'Skill half-life shortening,' 'AI augmentation vs. replacement,' and 'entry-level disruption' show up everywhere. These are the real signals buried across hundreds of pages of reports."<br><br>
+            3. Play 30-40 seconds of the Audio Overview → "This is an AI-generated podcast where two hosts debate the sources. One is more optimistic — '170 million new jobs!' The other pushes back — 'but entry-level is getting crushed.' Great for absorbing research on your commute."<br><br>
+            4. Live query: Type "Based on all these sources, what are the 3 most important things a mid-career professional should do RIGHT NOW to stay relevant? Cite specific numbers." → show how it cites specific sources and data points.<br><br>
+            5. Briefly scroll past flashcards/quiz/infographic options → "It can also generate flashcards of key statistics, infographics of the scenario matrix — but let me not go down that rabbit hole."
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — The narrative connection</div>
+            <ul class="beats">
+                <li>What just happened:
+                    <ul>
+                        <li><strong>NotebookLM</strong> → research the landscape (Knowledge pillar)</li>
+                        <li>Query across 5 major reports instantly</li>
+                        <li>Feed insights into <strong>Career Navigator Gem</strong> → personalized advice (Instructions pillar)</li>
+                    </ul>
+                </li>
+                <li><strong>The pattern:</strong> research with NotebookLM → structure with your custom Gem</li>
+            </ul>
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Participant use case</div>
+            <ul class="beats">
+                <li>Not limited to careers</li>
+                <li>Use it for: company before interview, tech before adopting, industry before pivoting</li>
+                <li>Upload 4–5 high-quality sources → mind map + audio → query across</li>
+                <li><strong>Sharper insights than people who spent 10x longer</strong> reading individual articles</li>
+            </ul>
+        </div>
+
+        <div class="transition">
+            TRANSITION: "You've seen the techniques, you've seen the Knowledge pillar. Now let's put it all together — your turn to build."
+        </div>
+    </div>
+
+    <!-- BLOCK 5: BUILD -->
+    <div class="block" id="block-5">
+        <div class="block-header">
+            <span class="block-title">🔨 Hands-On Build</span>
+            <span class="block-time">46:00 → 66:00</span>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO — Live Build (7 min)</div>
+            Gemini → Gems → Create. Build AI Career Navigator LIVE:<br><br>
+            1. Role → "AI Career Navigator — research-grounded career strategist"<br>
+            2. PROCESS → Show the ROUTING (one Gem, multiple workflows: risk assessment, skill roadmap, pivot evaluation, briefing)<br>
+            3. Style + Tone → "CO-STAR — direct, data-first, cites sources"<br>
+            4. Constraints → "Every response cites 2-3 statistics from files. Never fabricate numbers."<br>
+            5. Example → Few-shot the risk assessment workflow<br>
+            6. <strong>KNOWLEDGE FILES — upload all 3</strong> (ai-job-market-data.md, ai-skills-landscape.md, ai-career-scenarios-2030.md from gem-knowledge/ folder). Mention out loud: "These are real research files — WEF, IMF, Goldman Sachs, O'Reilly data. The Gem cites actual statistics because these files contain them. YOUR personal situation goes in the conversation, not the knowledge base."<br>
+            7. TEST LIVE — try a DIFFERENT workflow than the hook (e.g., "I'm choosing between learning cybersecurity vs. data engineering vs. prompt engineering. Which has the best career ROI based on your data?")
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Hand-off</div>
+            <ul class="beats">
+                <li><strong>Your turn.</strong> Template + 3 knowledge files are in Teams chat</li>
+                <li>Open <strong>gemini.google.com/gems → Create</strong></li>
+                <li><strong>13 minutes</strong></li>
+                <li>Two paths:
+                    <ul>
+                        <li>Use AI Career Navigator template as-is — works for everyone (research-grounded, not personal)</li>
+                        <li>OR pick a different use case from Ideas → find your own knowledge files</li>
+                    </ul>
+                </li>
+                <li>Either way: build it, upload knowledge, <strong>test with 3+ inputs</strong></li>
+            </ul>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO — During build (13 min)</div>
+            • Paste template + 3 knowledge files in Teams<br>
+            • At 5 min: "Stuck? Use the AI Career Navigator template as-is — ask it about YOUR role"<br>
+            • At 9 min: "Should be testing by now"<br>
+            • At 11 min: "2 minutes! Test at least once"<br>
+            • Monitor chat, unblock people
+        </div>
+
+        <details class="collapsible">
+            <summary>Common issues — unblock participants if they ask</summary>
+            <div class="collapsible-body">
+            • "Don't know what to build" → Use AI Career Navigator template as-is; ask about your own role/field<br>
+            • "Forgot to upload knowledge files" → The whole point of today — instructions + knowledge. Upload them.<br>
+            • "Not following instructions" → Too vague, add constraints + example<br>
+            • "Too long/short" → Format constraint<br>
+            • "Too generic" → "Every response must cite 2-3 specific numbers from the uploaded files. Never give generic advice."
+            </div>
+        </details>
+
+        <div class="transition">
+            TRANSITION: "Let's see what you built!"
+        </div>
+    </div>
+
+    <!-- BLOCK IDEAS (scroll-by during/after build) -->
+    <div class="block" id="block-ideas">
+        <div class="block-header">
+            <span class="block-title">💡 Ideas Slide — What Will You Build?</span>
+            <span class="block-time">During build / before share</span>
+        </div>
+        <div class="note do">
+            <div class="note-label">DO</div>
+            Park on the Ideas slide while participants build. If anyone is stuck for a use case, point them to a tile that matches their role. Don't walk through every tile — it's a browse-during-build artifact, not a teaching moment.
+        </div>
+    </div>
+
+    <!-- BLOCK 6: SHARE & CLOSE -->
+    <div class="block" id="block-6">
+        <div class="block-header">
+            <span class="block-title">🎤 Share & Close</span>
+            <span class="block-time">66:00 → 75:00</span>
+        </div>
+
+        <div class="note do">
+            <div class="note-label">DO — Sharing (5 min)</div>
+            2-3 volunteers. For each: "What does it do?" → "Show the prompt" → "Show one output"<br><br>
+            One improvement per share:<br>
+            • Missing examples → "Add 2, it'll sharpen immediately"<br>
+            • Unstructured → "Add exact format with headers"<br>
+            • Too agreeable → "Add: Never agree by default"<br>
+            • No reasoning → "Add: Think step by step"
+        </div>
+
+        <hr>
+
+        <div class="note say">
+            <div class="note-label">SAY — Chaining</div>
+            <ul class="beats">
+                <li>Once you have multiple Gems — chain them: Research → Critique → Final memo</li>
+                <li>Each = one assistant</li>
+                <li>Chain manually = workflow</li>
+                <li>Automate with APIs (Weeks 7–8) = <strong>autonomous agent</strong></li>
+            </ul>
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Assignment</div>
+            <ul class="beats">
+                <li>Build (or refine) an assistant you'll <strong>actually USE</strong></li>
+                <li>Test with <strong>5 inputs</strong>. Iterate.</li>
+                <li>Share in Teams: system prompt + 2 outputs + 2–3 sentence reflection</li>
+            </ul>
+        </div>
+
+        <div class="note say">
+            <div class="note-label">SAY — Next week</div>
+            <ul class="beats">
+                <li><strong>Next week:</strong> Vibe Coding — describe an app, watch it build itself. No code.</li>
+                <li><strong>Week 7:</strong> your assistants get <strong>Actions</strong> — web search, APIs, email. That's agents.</li>
+                <li>Master Instructions + Knowledge <strong>this</strong> week first</li>
+                <li>See you Monday.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- EMERGENCY -->
+    <div class="block" style="border-left-color: var(--accent);">
+        <div class="block-header">
+            <span class="block-title">🚨 Backup / Emergency</span>
+            <span class="block-time">Expand only if needed</span>
+        </div>
+
+        <details class="collapsible">
+            <summary>Backup decision (use if asking audience for one and nobody responds)</summary>
+            <div class="collapsible-body">
+                "I run a tutoring business with 3 employees. A franchise company wants to license my curriculum and brand for $80K/year — but I'd lose control over quality, they'd hire their own tutors, and my name is on it. Contract is 5 years. Should I do it?"
+            </div>
+        </details>
+
+        <details class="collapsible">
+            <summary>If Gemini is down</summary>
+            <div class="collapsible-body">
+                Use Claude (claude.ai) or ChatGPT free — paste same system prompt at top of conversation. Works the same, just not persistent.
+            </div>
+        </details>
+
+        <details class="collapsible">
+            <summary>If running over</summary>
+            <div class="collapsible-body">
+                Cut NotebookLM to 3 min. Cut techniques to Few-Shot + CoT + Structured Output only. Keep build at minimum 10 min.
+            </div>
+        </details>
+
+        <details class="collapsible">
+            <summary>If running under</summary>
+            <div class="collapsible-body">
+                Extend sharing. Ask: "What task do you wish AI could handle?" → live Gem-building.
+            </div>
+        </details>
+
+        <details class="collapsible">
+            <summary>If nobody shares</summary>
+            <div class="collapsible-body">
+                Demo your own second Gem. Then: "Anyone? First person gets live feedback."
+            </div>
+        </details>
+    </div>
+
+    <div class="shortcuts">
+        <kbd>Space</kbd> Start/Stop &nbsp;|&nbsp; <kbd>R</kbd> Reset
+    </div>
+
+    <script>
+        let timerSeconds = 0, timerRunning = false, timerInterval = null;
+
+        function toggleTimer() {
+            if (timerRunning) {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                document.getElementById('timer').classList.remove('running');
+            } else {
+                timerInterval = setInterval(() => { timerSeconds++; updateTimer(); }, 1000);
+                timerRunning = true;
+                document.getElementById('timer').classList.add('running');
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            timerSeconds = 0;
+            updateTimer();
+            document.getElementById('timer').classList.remove('running', 'over');
+        }
+
+        function updateTimer() {
+            const m = Math.floor(timerSeconds / 60), s = timerSeconds % 60;
+            document.getElementById('timer').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+            if (timerSeconds > 78 * 60) document.getElementById('timer').classList.add('over');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target !== document.body) return;
+            if (e.code === 'Space') { e.preventDefault(); toggleTimer(); }
+            if (e.code === 'KeyR') resetTimer();
+        });
+
+        function scrollToBlock(i) {
+            const id = (typeof i === 'string') ? 'block-' + i : 'block-' + i;
+            document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.querySelectorAll('.block-nav button').forEach((b) => b.classList.remove('active'));
+            event?.target?.classList.add('active');
+        }
+    </script>
+</body>
+</html>

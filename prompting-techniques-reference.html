@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompting Techniques Reference — Basic to Advanced</title>
+    <style>
+        :root {
+            --bg: #09090b;
+            --surface: #131318;
+            --surface-2: #1a1a22;
+            --border: rgba(255,255,255,0.06);
+            --border-strong: rgba(255,255,255,0.12);
+            --accent: #6366f1;
+            --accent-soft: rgba(99,102,241,0.1);
+            --highlight: #f472b6;
+            --text: #f4f4f5;
+            --text-muted: #71717a;
+            --text-dim: #a1a1aa;
+            --code-bg: #0c0c10;
+            --green: #34d399;
+            --green-soft: rgba(52,211,153,0.12);
+            --blue: #60a5fa;
+            --blue-soft: rgba(96,165,250,0.12);
+            --purple: #a78bfa;
+            --purple-soft: rgba(167,139,250,0.12);
+            --orange: #fb923c;
+            --orange-soft: rgba(251,146,60,0.12);
+            --yellow: #fbbf24;
+            --red: #f87171;
+            --red-soft: rgba(248,113,113,0.10);
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+            padding: 3rem 1.5rem 5rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-bottom: 2rem;
+            transition: color 0.2s;
+        }
+
+        .back-link:hover { color: var(--accent); }
+
+        header {
+            margin-bottom: 2.5rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .eyebrow {
+            display: inline-block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: var(--accent-soft);
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            margin-bottom: 1.2rem;
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            margin-bottom: 0.8rem;
+        }
+
+        h1 .hl { color: var(--highlight); }
+
+        .lede {
+            color: var(--text-dim);
+            font-size: 1.05rem;
+            max-width: 820px;
+        }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .meta strong { color: var(--text); font-weight: 600; }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin: 1.5rem 0 0.5rem;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 0.3rem 0.7rem;
+            border-radius: 20px;
+            border: 1px solid;
+        }
+
+        .pill-basic {
+            color: var(--green);
+            background: var(--green-soft);
+            border-color: rgba(52,211,153,0.3);
+        }
+        .pill-intermediate {
+            color: var(--blue);
+            background: var(--blue-soft);
+            border-color: rgba(96,165,250,0.3);
+        }
+        .pill-advanced {
+            color: var(--purple);
+            background: var(--purple-soft);
+            border-color: rgba(167,139,250,0.3);
+        }
+
+        /* Filter controls */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            align-items: center;
+            margin: 2rem 0 1.5rem;
+            padding: 1rem 1.2rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+
+        .controls label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-right: 0.4rem;
+        }
+
+        .filter-btn {
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.4rem 0.9rem;
+            border-radius: 20px;
+            border: 1px solid var(--border-strong);
+            background: transparent;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .filter-btn:hover {
+            color: var(--text);
+            border-color: var(--accent);
+        }
+
+        .filter-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            padding: 0.5rem 0.9rem;
+            background: var(--code-bg);
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input::placeholder { color: var(--text-muted); }
+        .search-input:focus { border-color: var(--accent); }
+
+        .count {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        /* Table */
+        .table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: auto;
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+            min-width: 1280px;
+        }
+
+        thead {
+            background: var(--surface-2);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.9rem 1rem;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--text-muted);
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-strong);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 1rem 1rem;
+            vertical-align: top;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-dim);
+            line-height: 1.55;
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        tr:hover td { background: rgba(99,102,241,0.04); }
+
+        .tech-name {
+            color: var(--text);
+            font-weight: 600;
+            font-size: 0.92rem;
+            min-width: 170px;
+        }
+
+        .crux {
+            color: var(--text-dim);
+            min-width: 240px;
+        }
+
+        .level-cell { white-space: nowrap; }
+
+        .col-when, .col-not, .col-caveat { min-width: 220px; }
+        .col-comment { min-width: 220px; }
+        .col-source { min-width: 140px; }
+
+        td a {
+            color: var(--blue);
+            text-decoration: none;
+            border-bottom: 1px dotted rgba(96,165,250,0.4);
+            transition: color 0.15s;
+            word-break: break-word;
+        }
+
+        td a:hover {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .col-not {
+            color: var(--text-muted);
+        }
+
+        /* Section dividers */
+        .section-divider td {
+            background: var(--surface-2);
+            color: var(--text);
+            font-weight: 700;
+            font-size: 0.75rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 0.7rem 1rem;
+            border-bottom: 1px solid var(--border-strong);
+        }
+
+        .section-divider td .pill {
+            margin-right: 0.6rem;
+            vertical-align: middle;
+        }
+
+        /* Footer note */
+        .footnote {
+            margin-top: 2rem;
+            padding: 1.5rem 1.8rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-dim);
+            font-size: 0.88rem;
+        }
+
+        .footnote h3 {
+            color: var(--text);
+            font-size: 0.95rem;
+            margin-bottom: 0.6rem;
+            font-weight: 600;
+        }
+
+        .footnote p { margin-bottom: 0.5rem; }
+        .footnote p:last-child { margin-bottom: 0; }
+
+        .footnote a {
+            color: var(--blue);
+            text-decoration: none;
+            border-bottom: 1px dotted rgba(96,165,250,0.4);
+            transition: color 0.15s;
+        }
+
+        .footnote a:hover {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .empty-state {
+            padding: 3rem 1rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body { padding: 2rem 1rem 4rem; }
+            .controls { flex-direction: column; align-items: stretch; }
+            .count { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="workshop.html" class="back-link">&larr; Back to Workshop</a>
+
+        <header>
+            <span class="eyebrow">Reference · Bonus Resource</span>
+            <h1>Prompting Techniques — from <span class="hl">simple to advanced</span></h1>
+            <p class="lede">
+                A curated reference of 32 prompting techniques drawn from papers, blogs, and tutorials —
+                spanning the 2022 foundations (zero-shot, few-shot, CoT) through the 2024–2026 frontier
+                (Self-Discover, Atom of Thoughts, Chain of Draft). Use the filters to slice by level or search by name.
+            </p>
+
+            <div class="legend">
+                <span class="pill pill-basic">Basic</span>
+                <span class="pill pill-intermediate">Intermediate</span>
+                <span class="pill pill-advanced">Advanced</span>
+            </div>
+
+            <div class="meta">
+                <span><strong>32</strong> techniques</span>
+                <span><strong>Source bar:</strong> arXiv / canonical blog only</span>
+                <span><strong>Updated:</strong> June 2026</span>
+            </div>
+        </header>
+
+        <div class="controls">
+            <label>Filter</label>
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="basic">Basic</button>
+            <button class="filter-btn" data-filter="intermediate">Intermediate</button>
+            <button class="filter-btn" data-filter="advanced">Advanced</button>
+            <input type="text" class="search-input" placeholder="Search by name, keyword, or use case…" id="searchInput">
+            <span class="count" id="count">32 techniques</span>
+        </div>
+
+        <div class="table-wrap">
+            <table id="techTable">
+                <thead>
+                    <tr>
+                        <th>Technique</th>
+                        <th>Crux</th>
+                        <th>Level</th>
+                        <th class="col-when">When to Use</th>
+                        <th class="col-not">When NOT to Use</th>
+                        <th class="col-caveat">Caveats</th>
+                        <th class="col-source">Source</th>
+                        <th class="col-comment">Comments / Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="section-divider" data-level="basic">
+                        <td colspan="8"><span class="pill pill-basic">Basic</span> Foundations · 2020–2023</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Zero-shot Prompting</td>
+                        <td class="crux">Ask the model directly with just an instruction, no examples.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Simple, well-known tasks (classification, summarization, Q&amp;A) where the model has clearly seen analogues during training.</td>
+                        <td>Tasks requiring a specific output schema, niche domain reasoning, or rare formats — examples help a lot.</td>
+                        <td>Quality is highly sensitive to instruction wording; small phrasing changes can shift accuracy by double digits.</td>
+                        <td><a href="https://www.promptingguide.ai/techniques/zeroshot" target="_blank" rel="noopener">promptingguide.ai</a></td>
+                        <td>Baseline for all other techniques; benchmarked extensively in GPT-3 paper (Brown et al., 2020).</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Few-shot Prompting</td>
+                        <td class="crux">Provide 2–8 input/output exemplars in-context so the model patterns its answer on them.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Custom formats, niche domains, classification with subtle label distinctions, style mimicking.</td>
+                        <td>When examples will exceed context cheaply, when one good instruction works, or when exemplars accidentally encode bias/leakage.</td>
+                        <td>Order and selection of examples matter a lot; class imbalance biases output; "majority label bias" is a known failure mode.</td>
+                        <td><a href="https://www.promptingguide.ai/techniques/fewshot" target="_blank" rel="noopener">promptingguide.ai</a></td>
+                        <td>Popularized by Brown et al. 2020 (<a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">arXiv:2005.14165</a>); foundation for most demonstration-based techniques.</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Role / Persona Prompting</td>
+                        <td class="crux">Tell the model who it is ("You are a senior tax accountant…") to bias tone, vocabulary, and expertise.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Style/tone control, domain framing, voice consistency in long conversations, creative writing.</td>
+                        <td>Hard reasoning, math, code — recent studies show personas often <em>hurt</em> accuracy on objective tasks.</td>
+                        <td>Persona-induced sycophancy and stereotyping; effect on reasoning is mixed and sometimes negative.</td>
+                        <td><a href="https://arxiv.org/abs/2406.01171" target="_blank" rel="noopener">arXiv:2406.01171</a></td>
+                        <td>Survey "Two Tales of Persona in LLMs" (Tseng et al., 2024); see also <a href="https://arxiv.org/abs/2408.08631" target="_blank" rel="noopener">arXiv:2408.08631</a>.</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Instruction Prompting</td>
+                        <td class="crux">Clear, structured imperative instructions — often with delimiters, constraints, output format.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>The default for instruction-tuned models; anything where you can spell out the desired behavior.</td>
+                        <td>When the task is genuinely ambiguous or requires creative open-endedness — over-constraining hurts quality.</td>
+                        <td>Modern models follow instructions so well that excessive scaffolding wastes tokens and constrains reasoning unhelpfully.</td>
+                        <td><a href="https://openai.com/index/instruction-following/" target="_blank" rel="noopener">openai.com</a></td>
+                        <td>Foundation for RLHF-tuned models (InstructGPT, Ouyang et al. 2022, <a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">arXiv:2203.02155</a>).</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Chain-of-Thought (CoT)</td>
+                        <td class="crux">"Let's think step by step" — elicit intermediate reasoning before the final answer.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Multi-step arithmetic, logic, planning, commonsense reasoning on non-reasoning models.</td>
+                        <td>Modern reasoning models (o-series, Claude Extended Thinking) already do this internally; explicit CoT can degrade them. Also wasteful for trivial Qs.</td>
+                        <td>Reasoning traces can be unfaithful to the actual computation; recent work shows CoT's marginal value is shrinking on frontier models.</td>
+                        <td><a href="https://arxiv.org/abs/2201.11903" target="_blank" rel="noopener">arXiv:2201.11903</a></td>
+                        <td>Wei et al. 2022 (Google). Zero-shot variant: Kojima et al. 2022 (<a href="https://arxiv.org/abs/2205.11916" target="_blank" rel="noopener">arXiv:2205.11916</a>).</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Self-Consistency</td>
+                        <td class="crux">Sample N CoT paths, take the majority vote on the final answer.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>High-stakes reasoning where you can afford 5–40x compute and there's a discrete answer to vote on.</td>
+                        <td>Free-form generation, summarization, creative tasks where there's no single "answer" to count.</td>
+                        <td>Cost scales linearly with samples; tiny gains beyond ~10 samples; requires answer extraction logic.</td>
+                        <td><a href="https://arxiv.org/abs/2203.11171" target="_blank" rel="noopener">arXiv:2203.11171</a></td>
+                        <td>Wang et al. 2022 (Google); the canonical "test-time scaling" precursor.</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Generated Knowledge</td>
+                        <td class="crux">Have the model generate relevant background facts first, then condition the answer on them.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Commonsense / knowledge-heavy questions, especially with smaller models lacking retrieval.</td>
+                        <td>When you have access to real retrieval (RAG) — generated knowledge can hallucinate.</td>
+                        <td>Generated "knowledge" may be wrong; risks reinforcing model's own biases as evidence.</td>
+                        <td><a href="https://arxiv.org/abs/2110.08387" target="_blank" rel="noopener">arXiv:2110.08387</a></td>
+                        <td>Liu et al. 2021 (UW/AI2); superseded in many cases by RAG.</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Least-to-Most</td>
+                        <td class="crux">Decompose into sub-problems, then solve sequentially — feeding earlier answers forward.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Compositional generalization (SCAN-style), hierarchical problems where parts compose into a whole.</td>
+                        <td>When sub-problem decomposition is itself unclear or arbitrary.</td>
+                        <td>Errors compound across the chain; decomposition step adds latency.</td>
+                        <td><a href="https://arxiv.org/abs/2205.10625" target="_blank" rel="noopener">arXiv:2205.10625</a></td>
+                        <td>Zhou et al. 2022 (Google); precursor to plan-and-solve and many agent decomposition patterns.</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Self-Ask</td>
+                        <td class="crux">Model explicitly asks itself follow-up sub-questions before answering the main one.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Multi-hop QA, especially with an external search tool wired into the follow-ups.</td>
+                        <td>Single-hop factoid Qs — wastes tokens and adds latency.</td>
+                        <td>Sub-questions can drift; benefits diminish without a real retrieval backend.</td>
+                        <td><a href="https://arxiv.org/abs/2210.03350" target="_blank" rel="noopener">arXiv:2210.03350</a></td>
+                        <td>Press et al. 2022; introduces the "compositionality gap" concept.</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">ReAct</td>
+                        <td class="crux">Interleave Reason &rarr; Act (tool call) &rarr; Observe &rarr; Reason in a loop.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Agentic tasks with tools, search, browsing, code execution; multi-hop QA with retrieval.</td>
+                        <td>Pure reasoning tasks with no tools to call; tasks where ReWOO-style decoupling is cheaper.</td>
+                        <td>Failure modes: hallucinated tool calls, loops, premature stopping; sensitive to tool docstring quality.</td>
+                        <td><a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">arXiv:2210.03629</a></td>
+                        <td>Yao et al. 2022 (Princeton/Google); foundation pattern for almost every modern agent framework.</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Plan-and-Solve</td>
+                        <td class="crux">Explicitly plan the steps first ("devise a plan"), then execute them.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Multi-step problems where zero-shot CoT misses or skips steps; better than naive "think step by step".</td>
+                        <td>Trivial single-step tasks; tasks where planning the wrong skeleton locks in errors.</td>
+                        <td>Bad plans cascade into bad solutions; planning step doubles latency.</td>
+                        <td><a href="https://arxiv.org/abs/2305.04091" target="_blank" rel="noopener">arXiv:2305.04091</a></td>
+                        <td>Wang et al. ACL 2023; integrated into LangChain as "Plan-and-Execute".</td>
+                    </tr>
+
+                    <tr data-level="basic">
+                        <td class="tech-name">Step-Back Prompting</td>
+                        <td class="crux">First ask a higher-level abstraction question, then use the answer to ground the specific question.</td>
+                        <td class="level-cell"><span class="pill pill-basic">Basic</span></td>
+                        <td>Knowledge-heavy QA, physics/chemistry problems, multi-hop where the principle matters more than the detail.</td>
+                        <td>Simple factoid lookups; tasks with no useful "step back" abstraction.</td>
+                        <td>The abstraction step itself can be wrong or off-topic and mislead the final answer.</td>
+                        <td><a href="https://arxiv.org/abs/2310.06117" target="_blank" rel="noopener">arXiv:2310.06117</a></td>
+                        <td>Zheng et al. 2023 (Google DeepMind); +36% over CoT on some MMLU subsets.</td>
+                    </tr>
+
+                    <tr class="section-divider" data-level="intermediate">
+                        <td colspan="8"><span class="pill pill-intermediate">Intermediate</span> Reasoning structures · 2023–2024</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Tree of Thoughts (ToT)</td>
+                        <td class="crux">Branch and search over multiple "thoughts" with explicit evaluation and backtracking.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Game of 24, crosswords, creative writing with constraints, puzzles where lookahead helps.</td>
+                        <td>Linear tasks, anything latency-sensitive — ToT is 10–100x slower than CoT.</td>
+                        <td>Search budget is a hyperparameter; evaluator quality bottlenecks the whole thing; expensive.</td>
+                        <td><a href="https://arxiv.org/abs/2305.10601" target="_blank" rel="noopener">arXiv:2305.10601</a></td>
+                        <td>Yao et al. NeurIPS 2023 (Princeton). Concurrent variant: Long 2023 (<a href="https://arxiv.org/abs/2305.08291" target="_blank" rel="noopener">arXiv:2305.08291</a>).</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Graph of Thoughts (GoT)</td>
+                        <td class="crux">Model thoughts as a graph with merging, refining, looping edges — generalizes ToT.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Tasks where partial solutions need to be combined, deduplicated, or aggregated (sorting, set ops, document merging).</td>
+                        <td>Simple or linear reasoning; cost rarely justifies vs. ToT or CoT.</td>
+                        <td>Implementation complexity is high; needs a controller; even more expensive than ToT.</td>
+                        <td><a href="https://arxiv.org/abs/2308.09687" target="_blank" rel="noopener">arXiv:2308.09687</a></td>
+                        <td>Besta et al. AAAI 2024 (ETH Zürich).</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Skeleton-of-Thought (SoT)</td>
+                        <td class="crux">First generate a skeleton/outline, then expand each bullet <em>in parallel</em>.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Latency-sensitive long-form generation (essays, listicles, structured reports).</td>
+                        <td>Tightly sequential reasoning where later parts depend on earlier; math.</td>
+                        <td>Parallel expansions can be inconsistent or repetitive; not all questions parallelize well — SoT-R router helps.</td>
+                        <td><a href="https://arxiv.org/abs/2307.15337" target="_blank" rel="noopener">arXiv:2307.15337</a></td>
+                        <td>Ning et al. ICLR 2024 (MSR / Tsinghua); primarily a latency optimization.</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Chain-of-Verification (CoVe)</td>
+                        <td class="crux">Draft &rarr; generate verification questions &rarr; answer them independently &rarr; revise.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Factual QA, list questions, long-form bio-style generation prone to hallucination.</td>
+                        <td>Reasoning/math tasks; tasks where the draft is wrong in a way verification can't catch.</td>
+                        <td>Verification questions can share the draft's blind spots; significant token overhead.</td>
+                        <td><a href="https://arxiv.org/abs/2309.11495" target="_blank" rel="noopener">arXiv:2309.11495</a></td>
+                        <td>Dhuliawala et al. 2023 (Meta AI / Jason Weston's group); ACL Findings 2024.</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Reflexion</td>
+                        <td class="crux">Agent reflects in natural language on failed attempts and stores reflections in episodic memory.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Multi-trial agentic tasks (code debugging, ALFWorld, HotpotQA) where you can retry.</td>
+                        <td>One-shot prompts with no environment feedback signal; tasks without a clear success/failure signal.</td>
+                        <td>Needs a reward/evaluator signal; reflections can be overconfident or generic.</td>
+                        <td><a href="https://arxiv.org/abs/2303.11366" target="_blank" rel="noopener">arXiv:2303.11366</a></td>
+                        <td>Shinn et al. NeurIPS 2023 (Northeastern/Princeton); "verbal RL" without weight updates.</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Self-Refine</td>
+                        <td class="crux">Same LLM generates &rarr; critiques &rarr; revises its own output, iteratively.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Writing tasks (code, dialog, sentiment rewrites) with rubric-shaped feedback.</td>
+                        <td>Tasks where the model can't reliably critique itself (it shares the same blind spots) — math, factuality.</td>
+                        <td>"Self-critique" can be sycophantic; recent work shows LLMs often can't reliably find their own errors.</td>
+                        <td><a href="https://arxiv.org/abs/2303.17651" target="_blank" rel="noopener">arXiv:2303.17651</a></td>
+                        <td>Madaan et al. NeurIPS 2023 (CMU/AI2); no training required.</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">ReWOO</td>
+                        <td class="crux">Decouple Plan (all reasoning) &rarr; Worker (all tool calls) &rarr; Solver — no observation in the reasoning loop.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Token-cost-sensitive agents with predictable tool needs; planning is independent of tool outputs.</td>
+                        <td>Tasks where the next action genuinely depends on prior observations (interactive web nav, debugging).</td>
+                        <td>Less robust than ReAct when tool outputs reshape the plan; one bad plan ruins everything.</td>
+                        <td><a href="https://arxiv.org/abs/2305.18323" target="_blank" rel="noopener">arXiv:2305.18323</a></td>
+                        <td>Xu et al. 2023; ~5x token reduction vs. ReAct on HotpotQA.</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Program-of-Thoughts (PoT) / PAL</td>
+                        <td class="crux">Express reasoning as executable Python; let the interpreter do arithmetic.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Math word problems, financial QA, anything arithmetic-heavy; symbolic manipulation.</td>
+                        <td>Tasks without a computable component (creative writing, opinion, soft reasoning).</td>
+                        <td>Generated code can be syntactically valid but semantically wrong; needs sandbox.</td>
+                        <td><a href="https://arxiv.org/abs/2211.12588" target="_blank" rel="noopener">arXiv:2211.12588</a></td>
+                        <td>Chen et al. 2022 (Waterloo). Closely related: PAL (<a href="https://arxiv.org/abs/2211.10435" target="_blank" rel="noopener">arXiv:2211.10435</a>, Gao et al.).</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Analogical Prompting</td>
+                        <td class="crux">Have the model self-generate relevant exemplars from analogous problems before solving.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Math, code, BIG-Bench-style tasks where good exemplars exist but you don't want to curate them manually.</td>
+                        <td>Tasks where analogies are misleading or where the model's recalled exemplars are off-distribution.</td>
+                        <td>Self-generated exemplars can be wrong; quality scales with model size.</td>
+                        <td><a href="https://arxiv.org/abs/2310.01714" target="_blank" rel="noopener">arXiv:2310.01714</a></td>
+                        <td>Yasunaga et al. ICLR 2024 (Google DeepMind/Stanford).</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Active Prompting</td>
+                        <td class="crux">Use uncertainty (e.g., disagreement across samples) to pick which examples to annotate for few-shot CoT.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>When you have a labeling budget and want to maximize CoT exemplar quality for a task family.</td>
+                        <td>One-off prompts; tasks without a representative pool to draw uncertain examples from.</td>
+                        <td>Needs an uncertainty estimator (vote entropy, etc.); upfront annotation cost.</td>
+                        <td><a href="https://arxiv.org/abs/2302.12246" target="_blank" rel="noopener">arXiv:2302.12246</a></td>
+                        <td>Diao et al. ACL 2024 (HKUST); active-learning view of prompt curation.</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">EmotionPrompt</td>
+                        <td class="crux">Append emotional stimuli ("This is very important to my career…") to prompts.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Quick zero-cost lift on smaller/older models; instruction-following corner cases.</td>
+                        <td>Frontier reasoning models — gains shrink or vanish; ethically dubious for production assistants.</td>
+                        <td>Effect is small and inconsistent on modern models; doesn't compose with reasoning models.</td>
+                        <td><a href="https://arxiv.org/abs/2307.11760" target="_blank" rel="noopener">arXiv:2307.11760</a></td>
+                        <td>Li et al. 2023 (MSR / CAS); one of several "psychological prompt" tricks.</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">System 2 Attention (S2A)</td>
+                        <td class="crux">First rewrite the prompt to strip irrelevant/biased context, then answer the cleaned version.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Long, noisy contexts with distractors; prompts containing leading or biased framing; reducing sycophancy.</td>
+                        <td>Short, clean prompts; tasks where the "irrelevant" context is actually load-bearing.</td>
+                        <td>The rewrite step can drop genuinely relevant info; doubles latency.</td>
+                        <td><a href="https://arxiv.org/abs/2311.11829" target="_blank" rel="noopener">arXiv:2311.11829</a></td>
+                        <td>Weston &amp; Sukhbaatar 2023 (Meta); name riffs on Kahneman's System 1/2.</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Thread of Thought (ThoT)</td>
+                        <td class="crux">"Walk me through this context, summarizing as we go" — segments and tracks chaotic long contexts.</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>Long, jumbled, multi-document contexts (chat transcripts, scraped pages, RAG with many chunks).</td>
+                        <td>Short or already-structured inputs.</td>
+                        <td>Adds latency; less needed as native long-context handling improves in frontier models.</td>
+                        <td><a href="https://arxiv.org/abs/2311.08734" target="_blank" rel="noopener">arXiv:2311.08734</a></td>
+                        <td>Zhou et al. 2023; plug-and-play with other techniques.</td>
+                    </tr>
+
+                    <tr data-level="intermediate">
+                        <td class="tech-name">Chain of Density (CoD)</td>
+                        <td class="crux">Iteratively rewrite a summary to be denser (more entities, same length).</td>
+                        <td class="level-cell"><span class="pill pill-intermediate">Intermediate</span></td>
+                        <td>High-information summaries (news, scientific abstracts) where density &gt; readability.</td>
+                        <td>When readability or audience-appropriate simplification matters; conversational summaries.</td>
+                        <td>Later iterations become dense to the point of unreadable; need to pick the right iteration.</td>
+                        <td><a href="https://arxiv.org/abs/2309.04269" target="_blank" rel="noopener">arXiv:2309.04269</a></td>
+                        <td>Adams et al. EMNLP NewSum 2023; specific to summarization.</td>
+                    </tr>
+
+                    <tr class="section-divider" data-level="advanced">
+                        <td colspan="8"><span class="pill pill-advanced">Advanced</span> Optimizers, agents, frontier · 2024–2026</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">OPRO ("Take a deep breath")</td>
+                        <td class="crux">Use the LLM as an optimizer over prompt strings, scored against a held-out set.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Automating prompt search for fixed, measurable tasks (benchmarks, internal evals).</td>
+                        <td>One-off tasks without a clear eval metric; small training sets where reward hacking dominates.</td>
+                        <td>The cute phrases it discovers ("take a deep breath…") often don't transfer across models or tasks.</td>
+                        <td><a href="https://arxiv.org/abs/2309.03409" target="_blank" rel="noopener">arXiv:2309.03409</a></td>
+                        <td>Yang et al. ICLR 2024 (Google DeepMind); precursor to modern prompt optimizers like DSPy/MIPRO.</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">DSPy / Prompt Compilation</td>
+                        <td class="crux">Treat prompts as compiled artifacts: declare modules + signatures, let an optimizer search over prompts/demos.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Production pipelines, multi-stage LLM systems, transferring across models, when you have evals.</td>
+                        <td>Quick prototypes; tasks without enough data to evaluate compiled prompts; teams unfamiliar with the framework.</td>
+                        <td>Steep learning curve; debugging compiled prompts is harder than hand-written ones.</td>
+                        <td><a href="https://arxiv.org/abs/2310.03714" target="_blank" rel="noopener">arXiv:2310.03714</a></td>
+                        <td>Khattab et al. ICLR 2024 (Stanford NLP); the framework rather than a single technique.</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">Constitutional AI Prompting</td>
+                        <td class="crux">Critique-and-revise outputs against a written set of principles ("constitution") instead of human feedback.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Building harmless/aligned assistants; safety guardrails on top of a capable base model.</td>
+                        <td>Pure capability tasks where safety constraints aren't relevant; can over-refuse.</td>
+                        <td>Constitution drafting is itself hard; risk of being preachy or sycophantic; can hurt helpfulness.</td>
+                        <td><a href="https://arxiv.org/abs/2212.08073" target="_blank" rel="noopener">arXiv:2212.08073</a></td>
+                        <td>Bai et al. 2022 (Anthropic); originally a <em>training</em> technique, but critique-revise is also useful at inference.</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">Multi-Agent Debate</td>
+                        <td class="crux">N model instances argue and revise across rounds, converging on an agreed answer.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Hard reasoning, factuality-sensitive tasks where self-consistency-style ensembling helps.</td>
+                        <td>Cost-sensitive deployments; subjective tasks without a "correct" answer to converge on.</td>
+                        <td>N x cost; can collapse to groupthink; weaker models may degrade the debate.</td>
+                        <td><a href="https://arxiv.org/abs/2305.14325" target="_blank" rel="noopener">arXiv:2305.14325</a></td>
+                        <td>Du et al. ICML 2024 (MIT/Google); see also "Should we be going MAD?" (<a href="https://arxiv.org/abs/2311.17371" target="_blank" rel="noopener">arXiv:2311.17371</a>).</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">LATS (Language Agent Tree Search)</td>
+                        <td class="crux">Combine MCTS with ReAct + Reflexion: search over action trajectories with a learned value function.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>High-stakes agentic tasks where you can afford heavy search (coding contests, web nav).</td>
+                        <td>Latency-sensitive interactive agents; tasks without a clear reward to backprop through MCTS.</td>
+                        <td>Very expensive; complex to implement and tune; reward signal is the bottleneck.</td>
+                        <td><a href="https://arxiv.org/abs/2310.04406" target="_blank" rel="noopener">arXiv:2310.04406</a></td>
+                        <td>Zhou et al. ICML 2024 (UIUC); 92.7% pass@1 on HumanEval with GPT-4 in the paper.</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">Rephrase-and-Respond (RaR)</td>
+                        <td class="crux">Have the model rephrase/expand the user's question before answering it.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Ambiguous or underspecified user queries; benchmark tasks with terse prompts.</td>
+                        <td>Already-clear instructions; cases where rephrasing introduces unintended scope changes.</td>
+                        <td>Rephrasing can subtly change the question; two-stage variant doubles latency.</td>
+                        <td><a href="https://arxiv.org/abs/2311.04205" target="_blank" rel="noopener">arXiv:2311.04205</a></td>
+                        <td>Deng et al. 2023 (UCLA); complementary to CoT.</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">Meta-Prompting (Suzgun &amp; Kalai)</td>
+                        <td class="crux">A "conductor" instance routes sub-tasks to fresh "expert" instances of the same LLM and integrates outputs.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Heterogeneous task pipelines where a single prompt can't cover all sub-skills.</td>
+                        <td>Single-skill tasks; cost-sensitive use cases (multiple LLM calls per query).</td>
+                        <td>Conductor errors compound; coordination overhead is significant.</td>
+                        <td><a href="https://arxiv.org/abs/2401.12954" target="_blank" rel="noopener">arXiv:2401.12954</a></td>
+                        <td>Suzgun &amp; Kalai 2024 (Stanford / OpenAI); zero-shot, task-agnostic scaffolding.</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">Self-Discover</td>
+                        <td class="crux">Model first <em>composes</em> a custom reasoning structure from atomic modules, then applies it.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Heterogeneous reasoning tasks (BIG-Bench-Hard, MATH) on capable base models.</td>
+                        <td>Tasks where one standard reasoning template suffices; small models that can't reliably compose modules.</td>
+                        <td>The "discovered" structure may be wrong; gains are smaller on already-strong reasoning models.</td>
+                        <td><a href="https://arxiv.org/abs/2402.03620" target="_blank" rel="noopener">arXiv:2402.03620</a></td>
+                        <td>Zhou et al. NeurIPS 2024 (Google DeepMind / USC); 10–40x less compute than CoT-SC at comparable accuracy.</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">Buffer of Thoughts (BoT)</td>
+                        <td class="crux">Maintain a meta-buffer of distilled "thought-templates" and retrieve+instantiate one per new problem.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Recurring task families where templates can be mined from history (math, code, planning benchmarks).</td>
+                        <td>One-off tasks; cold-start with no prior trajectories to distill from.</td>
+                        <td>Template library quality is critical; needs an offline distillation pipeline.</td>
+                        <td><a href="https://arxiv.org/abs/2406.04271" target="_blank" rel="noopener">arXiv:2406.04271</a></td>
+                        <td>Yang et al. NeurIPS 2024 Spotlight (PKU/Stanford); ~12% the cost of ToT/GoT at higher accuracy.</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">Atom of Thoughts (AoT)</td>
+                        <td class="crux">Decompose into atomic, dependency-free sub-questions, then contract — treat reasoning as a Markov process.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Test-time scaling on multi-hop QA, math; layering on top of reasoning models.</td>
+                        <td>Short, single-step tasks; tasks where dependencies between sub-questions are genuinely sequential.</td>
+                        <td>DAG construction is non-trivial; benefits show mostly at scale.</td>
+                        <td><a href="https://arxiv.org/abs/2502.12018" target="_blank" rel="noopener">arXiv:2502.12018</a></td>
+                        <td>Teng et al. NeurIPS 2025; integrates with tree search and refinement methods.</td>
+                    </tr>
+
+                    <tr data-level="advanced">
+                        <td class="tech-name">Chain of Draft (CoD)</td>
+                        <td class="crux">Force ultra-terse, bullet-style "draft" reasoning instead of verbose CoT.</td>
+                        <td class="level-cell"><span class="pill pill-advanced">Advanced</span></td>
+                        <td>Cost/latency-sensitive reasoning where you still want some intermediate trace; arithmetic, symbolic tasks.</td>
+                        <td>Hard problems where verbose reasoning genuinely helps; smaller models that need scaffolding.</td>
+                        <td>Too terse on some tasks degrades accuracy; works best on strong models.</td>
+                        <td><a href="https://arxiv.org/abs/2502.18600" target="_blank" rel="noopener">arXiv:2502.18600</a></td>
+                        <td>Xu et al. 2025 (Zoom); ~7.6% of CoT tokens at matched accuracy on several benchmarks.</td>
+                    </tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footnote">
+            <h3>Notes &amp; how to read this table</h3>
+            <p><strong>Level is contextual, not absolute.</strong> "Basic" doesn't mean weak — zero-shot on a frontier reasoning model often beats elaborate scaffolding on a weaker one. "Advanced" usually means more moving parts, more compute, or more infrastructure.</p>
+            <p><strong>The "When NOT to use" column is the most underrated.</strong> The biggest prompting mistake in 2025–2026 is layering CoT, self-consistency, or ToT on top of o-series / Claude Extended Thinking models that already reason internally — it can <em>degrade</em> output quality.</p>
+            <p><strong>Sources point to original papers wherever possible.</strong> For foundational techniques (zero-shot, few-shot), the canonical reference is <a href="https://www.promptingguide.ai" target="_blank" rel="noopener">promptingguide.ai</a>. For everything else, the arXiv link is the original publication.</p>
+            <p><strong>Curated by:</strong> Tezan Sahu · For the AI Launchpad Week 5 workshop · Bonus material beyond the live session.</p>
+        </div>
+    </div>
+
+    <script>
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const searchInput = document.getElementById('searchInput');
+        const rows = document.querySelectorAll('#techTable tbody tr');
+        const countEl = document.getElementById('count');
+
+        let activeFilter = 'all';
+
+        function apply() {
+            const q = searchInput.value.trim().toLowerCase();
+            let visible = 0;
+
+            rows.forEach(row => {
+                const isDivider = row.classList.contains('section-divider');
+                const level = row.dataset.level;
+                const text = row.innerText.toLowerCase();
+
+                const levelMatch = activeFilter === 'all' || level === activeFilter;
+                const textMatch = !q || text.includes(q);
+
+                if (isDivider) {
+                    row.style.display = (activeFilter === 'all' || activeFilter === level) && !q ? '' : 'none';
+                } else if (levelMatch && textMatch) {
+                    row.style.display = '';
+                    visible++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            countEl.textContent = visible + ' technique' + (visible === 1 ? '' : 's');
+        }
+
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeFilter = btn.dataset.filter;
+                apply();
+            });
+        });
+
+        searchInput.addEventListener('input', apply);
+    </script>
+</body>
+</html>

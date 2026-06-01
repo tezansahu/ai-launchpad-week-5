@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Chaining Demo — Side-by-Side Comparison</title>
+    <style>
+        :root {
+            --bg: #09090b;
+            --surface: #18181b;
+            --surface2: #1f1f23;
+            --border: #2e2e33;
+            --text: #fafafa;
+            --text-muted: #a1a1aa;
+            --accent: #6ee7b7;
+            --accent2: #34d399;
+            --warn: #fbbf24;
+            --red: #f87171;
+            --blue: #60a5fa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+            color: var(--accent);
+        }
+
+        h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            font-size: 1rem;
+        }
+
+        .section {
+            margin-bottom: 3rem;
+        }
+
+        .input-block {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .input-block h3 {
+            color: var(--warn);
+        }
+
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1200px) {
+            .comparison { grid-template-columns: 1fr; }
+        }
+
+        .column {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .column.chained {
+            border-color: var(--accent);
+        }
+
+        .column.single {
+            border-color: var(--red);
+        }
+
+        .column-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.green { background: rgba(110, 231, 183, 0.15); color: var(--accent); }
+        .badge.red { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+        .badge.blue { background: rgba(96, 165, 250, 0.15); color: var(--blue); }
+
+        .step {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .step-num {
+            background: var(--accent);
+            color: var(--bg);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .step-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .prompt-block {
+            background: #0d0d0f;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.9rem;
+            line-height: 1.75;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            position: relative;
+            margin-bottom: 0.75rem;
+            color: #e4e4e7;
+        }
+
+        .prompt-block .input-ref {
+            color: var(--warn);
+            font-weight: 600;
+        }
+
+        .prompt-block .json-ref {
+            color: var(--blue);
+            font-weight: 600;
+        }
+
+        .output-block {
+            background: rgba(110, 231, 183, 0.05);
+            border: 1px solid rgba(110, 231, 183, 0.2);
+            border-radius: 6px;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.82rem;
+            line-height: 1.65;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin-bottom: 0.75rem;
+            color: #d4d4d8;
+        }
+
+        .output-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent);
+            margin-bottom: 0.3rem;
+            font-weight: 600;
+        }
+
+        details.output-accordion {
+            margin-bottom: 0.75rem;
+        }
+
+        details.output-accordion summary {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent);
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0.4rem 0;
+            list-style: none;
+        }
+
+        details.output-accordion summary::before {
+            content: '▶ ';
+            font-size: 0.6rem;
+        }
+
+        details.output-accordion[open] summary::before {
+            content: '▼ ';
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        .arrow {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin: 0.5rem 0;
+        }
+
+        .note {
+            background: rgba(251, 191, 36, 0.08);
+            border-left: 3px solid var(--warn);
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-radius: 0 6px 6px 0;
+        }
+
+        .note strong { color: var(--warn); }
+
+        .judge-section {
+            background: var(--surface);
+            border: 2px solid var(--blue);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .judge-section h2 { color: var(--blue); }
+    </style>
+</head>
+<body>
+
+<h1>Prompt Chaining: Live Demo</h1>
+<p class="subtitle">Copy these prompts into any LLM (Gemini, ChatGPT, Claude) and compare results side-by-side</p>
+
+<!-- ============================================================ -->
+<!-- INPUTS -->
+<!-- ============================================================ -->
+<div class="section">
+    <h2>📎 Scenario & Inputs</h2>
+    <p style="color: var(--text-muted); margin-bottom: 1.2rem;">A Title I math teacher (6 years) wants to transition into ed-tech. She has a job posting and her own experience. Goal: write a 4-sentence cover letter opening that gets her a phone screen.</p>
+
+    <details class="output-accordion">
+        <summary>Job Posting — Community Impact Coordinator at BridgeUp</summary>
+        <div class="input-block" style="margin-top: 0.5rem;">
+        <div class="prompt-block" id="job-posting">
+            <button class="copy-btn" onclick="copyBlock('job-posting')">Copy</button>
+Community Impact Coordinator — BridgeUp (Series A, ed-tech for underserved schools)
+Location: Remote (US) | Reports to: VP of Partnerships
+
+About BridgeUp:
+We build AI-powered tutoring tools for Title I schools. Our 40-person team has deployed in 200+ schools across 8 states. We just closed a $12M Series A and are scaling our district partnerships team.
+
+The Role:
+You'll own the relationship between BridgeUp and our school district partners — from onboarding new districts to measuring impact and renewing contracts. This is NOT a sales role. It's a "make it work and prove it works" role.
+
+What You'll Do:
+- Onboard 10-15 new school districts per quarter, including training administrators and teachers on our platform
+- Design and run quarterly impact reports showing student outcome improvements (you'll work with our data team, but YOU own the narrative)
+- Build relationships with district superintendents and curriculum directors — these are long-cycle, trust-based relationships
+- Identify and escalate product gaps based on partner feedback (you're the voice of the school inside our company)
+- Present at 3-4 education conferences per year representing BridgeUp
+
+You Might Be Great If:
+- You've worked IN education (as a teacher, administrator, or ed-tech implementer) and understand the realities of underfunded schools
+- You can translate data into stories that non-technical stakeholders care about
+- You've managed multi-stakeholder relationships where trust matters more than speed
+- You're comfortable with ambiguity — we're building the playbook as we go
+- Bonus: experience with Salesforce, impact measurement frameworks (ESSA tiers), or grant reporting</div>
+        </div>
+    </details>
+
+    <details class="output-accordion">
+        <summary>Candidate's Experience (Informal Summary)</summary>
+        <div class="input-block" style="margin-top: 0.5rem;">
+        <div class="prompt-block" id="candidate-bio">
+            <button class="copy-btn" onclick="copyBlock('candidate-bio')">Copy</button>
+I'm a high school math teacher with 6 years of experience in a Title I school in Atlanta. I teach Algebra II and AP Stats to ~150 students/year. For the past 2 years I've been the "unofficial tech lead" at my school — I led the rollout of Khan Academy and a district-wide assessment platform (Illuminate) to 4 schools. I trained 35 teachers on using both tools over summer PD sessions.
+
+Beyond teaching, I serve on our district's Curriculum Advisory Committee where I present student performance data to board members quarterly. I've written the data narrative sections of 3 federal grant applications (21st Century Community Learning Centers grant — we won $400K).
+
+I also started a volunteer tutoring program connecting college students with our kids — grew it from 12 to 85 matched pairs in 2 years. I manage the whole thing: recruiting, training tutors, tracking outcomes, reporting to our partner university.
+
+I don't have traditional "tech" or "partnerships" experience on paper, but I've basically been doing ed-tech implementation, stakeholder management, and impact reporting for years. I want to transition because I'm burning out from teaching but love the WORK of making ed-tech actually help real students. I've never written a cover letter for a tech role before and don't know how to frame my experience.</div>
+        </div>
+    </details>
+</div>
+
+<!-- ============================================================ -->
+<!-- SIDE BY SIDE -->
+<!-- ============================================================ -->
+<div class="section">
+    <h2>The Prompts</h2>
+
+    <div class="comparison">
+        <!-- LEFT: SINGLE SHOT -->
+        <div class="column single">
+            <div class="column-header">
+                <span class="badge red">Single-Shot</span>
+                <span style="color: var(--text-muted); font-size: 0.85rem;">1 prompt — what a real person would type</span>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-label" style="color: var(--red);">One Prompt</span>
+                </div>
+                <div class="prompt-block" id="single-shot">
+                    <button class="copy-btn" onclick="copyBlock('single-shot')">Copy</button>
+Write me a 4-sentence opening paragraph for a cover letter. I'm applying to this job and here's my background. Make it compelling and specific to this role — don't start with "I'm excited to apply."
+
+Job Posting:
+"""
+[PASTE JOB POSTING HERE]
+"""
+
+My Background:
+"""
+[PASTE CANDIDATE BIO HERE]
+"""
+
+4 sentences, confident tone.</div>
+            </div>
+        </div>
+
+        <!-- RIGHT: CHAINED -->
+        <div class="column chained">
+            <div class="column-header">
+                <span class="badge green">Chained</span>
+                <span style="color: var(--text-muted); font-size: 0.85rem;">3 sequential prompts with structured intermediates</span>
+            </div>
+
+            <!-- STEP 1 -->
+            <div class="step">
+                <div class="step-header">
+                    <div class="step-num">1</div>
+                    <span class="step-label">Extract & Prioritize Requirements</span>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Input: Job posting only. Output: Structured JSON.</p>
+                <div class="prompt-block" id="chain-step1">
+                    <button class="copy-btn" onclick="copyBlock('chain-step1')">Copy</button>
+Analyze this job posting and extract a structured requirements profile as JSON. Be thorough — look for IMPLICIT requirements hidden in the language, not just explicit bullet points.
+
+Output this exact JSON structure:
+{
+  "role_essence": "One sentence describing what this role ACTUALLY is (not the title)",
+  "explicit_requirements": [
+    {"skill": "...", "priority": "must-have|strong-prefer|nice-to-have", "evidence_keywords": ["exact phrases from posting to mirror"]}
+  ],
+  "implicit_requirements": [
+    {"requirement": "...", "inferred_from": "quote from posting that reveals this"}
+  ],
+  "cultural_signals": ["values/traits the company seems to prize based on language used"],
+  "hidden_concerns": ["what might make them nervous about a candidate — gaps they're trying to fill"],
+  "language_to_mirror": ["specific phrases/jargon from the posting that a strong cover letter should echo back"]
+}
+
+Job Posting:
+"""
+[PASTE JOB POSTING HERE]
+"""</div>
+                <details class="output-accordion">
+                <summary>Expected Output (structured JSON)</summary>
+                <div class="output-block">{
+  "role_essence": "Post-sales relationship owner who proves impact with data storytelling for school district partnerships",
+  "explicit_requirements": [
+    {"skill": "education sector experience", "priority": "must-have", "evidence_keywords": ["worked IN education", "realities of underfunded schools"]},
+    {"skill": "data-to-narrative translation", "priority": "must-have", "evidence_keywords": ["translate data into stories", "own the narrative"]},
+    {"skill": "multi-stakeholder relationship management", "priority": "must-have", "evidence_keywords": ["trust-based relationships", "long-cycle"]},
+    {"skill": "training/onboarding delivery", "priority": "must-have", "evidence_keywords": ["training administrators and teachers"]},
+    {"skill": "comfort with ambiguity", "priority": "strong-prefer", "evidence_keywords": ["building the playbook as we go"]},
+    {"skill": "conference presenting", "priority": "strong-prefer", "evidence_keywords": ["3-4 education conferences per year"]},
+    {"skill": "impact measurement frameworks", "priority": "nice-to-have", "evidence_keywords": ["ESSA tiers", "impact reports"]},
+    {"skill": "Salesforce", "priority": "nice-to-have", "evidence_keywords": ["Salesforce"]}
+  ],
+  "implicit_requirements": [
+    {"requirement": "Must NOT be a pure salesperson — empathy and service orientation", "inferred_from": "This is NOT a sales role"},
+    {"requirement": "Self-directed operator who builds process from scratch", "inferred_from": "building the playbook as we go"},
+    {"requirement": "Can be credible peer to senior educators (superintendents)", "inferred_from": "district superintendents and curriculum directors"}
+  ],
+  "cultural_signals": ["startup energy (Series A, 40-person team)", "mission-driven (underserved schools)", "bias toward action over perfection", "values lived experience over credentials"],
+  "hidden_concerns": ["Can someone from inside education adapt to tech startup pace?", "Will they understand product feedback loops, not just education?", "Can they handle the SCALE — 10-15 districts/quarter is a lot"],
+  "language_to_mirror": ["make it work and prove it works", "voice of the school inside our company", "trust-based relationships", "own the narrative", "Title I", "underserved"]
+}</div>
+                </details>
+            </div>
+
+            <div class="arrow">⬇</div>
+
+            <!-- STEP 2 -->
+            <div class="step">
+                <div class="step-header">
+                    <div class="step-num">2</div>
+                    <span class="step-label">Map Candidate Fit Against Requirements</span>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Input: JSON from Step 1 + Candidate bio. Output: Fit matrix JSON.</p>
+                <div class="prompt-block" id="chain-step2">
+                    <button class="copy-btn" onclick="copyBlock('chain-step2')">Copy</button>
+You are a career strategist. Given a structured job requirements profile (JSON) and a candidate's experience summary, produce a fit analysis as JSON.
+
+For each must-have and strong-prefer requirement, find the STRONGEST evidence from the candidate's experience. For gaps, suggest a reframe or workaround. Then determine the overall positioning strategy.
+
+Output this exact JSON structure:
+{
+  "strong_matches": [
+    {
+      "requirement": "...",
+      "candidate_evidence": "specific fact from their bio",
+      "mirror_language": "how to phrase this using the posting's own words",
+      "strength_score": 1-5
+    }
+  ],
+  "partial_matches": [
+    {
+      "requirement": "...",
+      "candidate_evidence": "what they have",
+      "gap": "what's missing",
+      "reframe": "how to position it as a strength anyway"
+    }
+  ],
+  "missing": [
+    {"requirement": "...", "workaround": "how to acknowledge without disqualifying"}
+  ],
+  "unique_value_add": "Something the candidate offers that the posting didn't ask for but would clearly value",
+  "strongest_opening_angle": "The ONE match to lead the cover letter with — must be both strong AND rare (not something every applicant has)",
+  "concern_to_preempt": "The ONE thing the hiring manager will worry about — address it proactively",
+  "tone_calibration": "Recommended tone for the opening paragraph based on the company's cultural signals"
+}
+
+Requirements JSON:
+"""
+[PASTE STEP 1 OUTPUT HERE]
+"""
+
+Candidate Experience:
+"""
+[PASTE CANDIDATE BIO HERE]
+"""</div>
+                <details class="output-accordion">
+                <summary>Expected Output (fit matrix JSON)</summary>
+                <div class="output-block">{
+  "strong_matches": [
+    {
+      "requirement": "education sector experience (Title I)",
+      "candidate_evidence": "6 years teaching at a Title I school in Atlanta, 150 students/year",
+      "mirror_language": "I've spent 6 years inside a Title I classroom — I know the realities of underfunded schools firsthand",
+      "strength_score": 5
+    },
+    {
+      "requirement": "data-to-narrative translation",
+      "candidate_evidence": "Wrote data narrative sections of 3 federal grant applications, presents to board quarterly",
+      "mirror_language": "I've translated student performance data into stories that won $400K in federal funding",
+      "strength_score": 5
+    },
+    {
+      "requirement": "training/onboarding delivery",
+      "candidate_evidence": "Led rollout of Khan Academy + Illuminate to 4 schools, trained 35 teachers",
+      "mirror_language": "I've onboarded 35 teachers across 4 schools on ed-tech platforms — from skeptics to daily users",
+      "strength_score": 5
+    },
+    {
+      "requirement": "multi-stakeholder relationship management",
+      "candidate_evidence": "District Curriculum Advisory Committee, partner university relationship, superintendent presentations",
+      "mirror_language": "I manage trust-based relationships with board members, university partners, and district leadership simultaneously",
+      "strength_score": 4
+    }
+  ],
+  "partial_matches": [
+    {
+      "requirement": "comfort with ambiguity / building playbook",
+      "candidate_evidence": "Built volunteer tutoring program from scratch (12→85 pairs)",
+      "gap": "This was volunteer, not in a startup context",
+      "reframe": "I've built programs from zero with no existing playbook — my tutoring program went from 12 to 85 matched pairs in 2 years because I figured out the systems as I went"
+    },
+    {
+      "requirement": "conference presenting",
+      "candidate_evidence": "Quarterly board presentations, teacher PD sessions",
+      "gap": "Not named conferences",
+      "reframe": "Presenting to skeptical district board members quarterly is arguably harder than a conference stage"
+    }
+  ],
+  "missing": [
+    {"requirement": "Salesforce experience", "workaround": "Don't mention — it's listed as 'bonus' only"},
+    {"requirement": "ESSA tier frameworks", "workaround": "Mention federal grant experience (adjacent knowledge)"}
+  ],
+  "unique_value_add": "She IS the user persona — a real teacher who struggled with ed-tech adoption. She can be 'the voice of the school' more credibly than any partnerships hire from tech because she literally lived it for 6 years.",
+  "strongest_opening_angle": "Data-to-narrative translation with concrete proof ($400K won) — most applicants from education can teach, fewer can write the grant narrative that proves impact at the district level",
+  "concern_to_preempt": "Can she handle startup pace and scale (10-15 districts/quarter)? → Preempt with the tutoring program scaling evidence (12→85 in 2 years, self-managed)",
+  "tone_calibration": "Confident and direct (startup energy), mission-anchored (not corporate-speak), specific (lead with numbers, not adjectives)"
+}</div>
+                </details>
+            </div>
+
+            <div class="arrow">⬇</div>
+
+            <!-- STEP 3 -->
+            <div class="step">
+                <div class="step-header">
+                    <div class="step-num">3</div>
+                    <span class="step-label">Write the Opening Paragraph</span>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Input: Fit matrix JSON from Step 2 only. Output: 4 sentences.</p>
+                <div class="prompt-block" id="chain-step3">
+                    <button class="copy-btn" onclick="copyBlock('chain-step3')">Copy</button>
+Using the fit analysis JSON below, write a 4-sentence cover letter opening paragraph.
+
+Rules:
+- Sentence 1: Lead with the "strongest_opening_angle" — state the concrete proof (include the number)
+- Sentence 2: Connect to the role's essence using language from "mirror_language" fields
+- Sentence 3: Preempt the "concern_to_preempt" with evidence (include a number)
+- Sentence 4: Land the "unique_value_add" — why this candidate is different from every other applicant
+- Use the "tone_calibration" to set voice
+- DO NOT start with "I'm excited to apply" or "I'm writing to express my interest"
+- DO mirror phrases from "language_to_mirror" naturally (don't force them)
+
+Fit Analysis:
+"""
+[PASTE STEP 2 OUTPUT HERE]
+"""</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- JUDGE PROMPT -->
+<!-- ============================================================ -->
+<div class="section">
+    <div class="judge-section">
+        <h2>🧑‍⚖️ Judge Prompt — Evaluate Both Outputs</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">After generating both outputs, paste them into a fresh LLM conversation along with this judge prompt to get a structured evaluation.</p>
+
+        <div class="prompt-block" id="judge-prompt" style="max-height: none;">
+            <button class="copy-btn" onclick="copyBlock('judge-prompt')">Copy</button>
+You are an expert hiring manager evaluating two cover letter opening paragraphs written by the same candidate for the same role. Your job is to determine which paragraph would make you want to read the rest — i.e., which earns a "move to phone screen" decision in the 8 seconds you typically spend scanning.
+
+## Evaluation Dimensions (score 1-5 each):
+
+### 1. Strategic Lead
+Does it open with the candidate's STRONGEST and RAREST relevant qualification — not just any relevant one?
+- 5: Opens with a proof point that demonstrates fit AND that most competing applicants won't have
+- 3: Opens with a relevant but common/expected strength for this applicant pool
+- 1: Opens with enthusiasm, passion, or something generic that doesn't differentiate
+
+### 2. Specificity to THIS Role
+Does it feel written exclusively for this position, or could it be sent to 5 similar jobs unchanged?
+- 5: References 2-3 distinctive elements of the posting (specific language, unique aspects of the role, company-specific context) woven naturally into claims
+- 3: Mentions the company name or role title but the substance could apply broadly
+- 1: Reads like a template — swap the company name and it works anywhere
+
+### 3. Concern Preemption
+Does it proactively address the hiring manager's most likely objection about this candidate?
+- 5: Surfaces specific evidence that neutralizes the obvious "but can they...?" question, with a concrete number or outcome
+- 3: Vaguely gestures at adaptability without concrete proof
+- 1: Ignores potential concerns, or over-explains defensively
+
+### 4. Memorability
+After reading 40 cover letters in a stack, would you remember THIS one? Does it give the candidate a "tag" that sticks?
+- 5: Contains a specific, hard-to-replicate claim or framing that makes this person instantly distinguishable from other applicants with similar backgrounds
+- 3: Pleasant and competent but blends with the stack
+- 1: Interchangeable with any qualified applicant's letter
+
+### 5. Proof Density
+What's the ratio of verifiable facts (numbers, outcomes, named projects) to unverifiable claims (adjectives, enthusiasm, self-assessments)?
+- 5: Every sentence contains at least one specific number, measurable outcome, or named achievement
+- 3: Mix of 1-2 concrete facts with vague claims ("extensive experience," "passionate about...")
+- 1: All adjectives and self-description, no evidence a reference check could verify
+
+## Output Format:
+For each paragraph:
+- Score per dimension (1-5) with one sentence of supporting evidence
+- Total (out of 25)
+
+Then: Winner + confidence level (High/Medium/Low) + one sentence explaining what the winner does that the loser doesn't.
+
+## The Two Paragraphs:
+
+### Output A:
+{{OUTPUT_A}}
+
+### Output B:
+{{OUTPUT_B}}
+
+Evaluate now. Focus on WHAT each paragraph chooses to lead with and whether that choice reflects strategic thinking about the applicant pool, not just whether the prose sounds professional.</div>
+    </div>
+</div>
+
+<script>
+function copyBlock(id) {
+    const block = document.getElementById(id);
+    const text = block.textContent.replace('Copy', '').trim();
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = block.querySelector('.copy-btn');
+        btn.textContent = '✓ Copied';
+        setTimeout(() => btn.textContent = 'Copy', 2000);
+    });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Week 5 — Advanced Prompting & Building Your First AI Assistant</title>
+    <style>
+        :root {
+            --bg: #09090b;
+            --surface: #131318;
+            --surface-2: #1a1a22;
+            --border: rgba(255,255,255,0.06);
+            --accent: #6366f1;
+            --accent-soft: rgba(99,102,241,0.1);
+            --highlight: #f472b6;
+            --text: #f4f4f5;
+            --text-muted: #71717a;
+            --code-bg: #0c0c10;
+            --green: #34d399;
+            --green-soft: rgba(52,211,153,0.08);
+            --blue: #60a5fa;
+            --purple: #a78bfa;
+            --orange: #fb923c;
+            --yellow: #fbbf24;
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        /* ===== SLIDE SECTIONS ===== */
+        .slide {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5rem 2.5rem;
+            position: relative;
+        }
+
+        .slide::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            right: 10%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border), var(--accent-soft), var(--border), transparent);
+        }
+
+        .slide-inner {
+            max-width: 880px;
+            width: 100%;
+        }
+
+        .slide-label {
+            display: inline-block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: var(--accent-soft);
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            margin-bottom: 1.5rem;
+        }
+
+        /* ===== NAV DOTS ===== */
+        .nav-dots {
+            position: fixed;
+            right: 1.2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+            z-index: 1000;
+        }
+
+        .nav-dots a {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.12);
+            display: block;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .nav-dots a.active {
+            background: var(--accent);
+            box-shadow: 0 0 10px rgba(99,102,241,0.5);
+            transform: scale(1.4);
+        }
+
+        .nav-dots a:hover { background: var(--accent); }
+
+        .nav-dots a .tip {
+            position: absolute;
+            right: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        .nav-dots a:hover .tip { opacity: 1; }
+
+        /* Progress */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--highlight));
+            z-index: 1001;
+            transition: width 0.15s;
+        }
+
+        /* ===== TYPOGRAPHY ===== */
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -1.5px;
+            margin-bottom: 1rem;
+        }
+
+        h2 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 1.2rem;
+        }
+
+        h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 1.8rem 0 0.7rem;
+            color: var(--text);
+        }
+
+        .big-text {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            line-height: 1.8;
+            max-width: 680px;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, var(--accent), var(--highlight));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        blockquote {
+            border-left: 3px solid var(--accent);
+            padding: 1rem 1.5rem;
+            margin: 1.5rem 0;
+            background: var(--accent-soft);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            font-size: 1.05rem;
+            color: var(--text);
+        }
+
+        blockquote cite {
+            display: block;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-style: normal;
+        }
+
+        /* ===== COMPONENTS ===== */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .card.accent {
+            border-color: rgba(99,102,241,0.25);
+            background: linear-gradient(135deg, rgba(99,102,241,0.04), rgba(244,114,182,0.03));
+        }
+
+        .card.green {
+            border-color: rgba(52,211,153,0.25);
+            background: var(--green-soft);
+        }
+
+        .pillars {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.2rem;
+            margin: 2rem 0;
+        }
+
+        .pillar {
+            text-align: center;
+            padding: 2rem 1.2rem;
+            border-radius: var(--radius);
+            border: 2px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .pillar.active {
+            border-color: var(--green);
+            background: var(--green-soft);
+        }
+
+        .pillar.future {
+            opacity: 0.45;
+        }
+
+        .pillar .icon { font-size: 2.2rem; margin-bottom: 0.6rem; }
+        .pillar h4 { font-size: 1rem; margin-bottom: 0.3rem; }
+        .pillar p { font-size: 0.8rem; color: var(--text-muted); }
+
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 0.5rem;
+        }
+        .badge.free { background: rgba(52,211,153,0.15); color: var(--green); }
+        .badge.paid { background: rgba(251,146,60,0.15); color: var(--orange); }
+        .badge.later { background: rgba(167,139,250,0.15); color: var(--purple); }
+
+        /* Prompt Blocks */
+        .prompt-block {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 0.82rem;
+            line-height: 1.8;
+            position: relative;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-x: auto;
+        }
+
+        .prompt-block .copy-btn {
+            position: absolute;
+            top: 0.6rem;
+            right: 0.6rem;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.3rem 0.7rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        .prompt-block .copy-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            font-size: 0.88rem;
+        }
+
+        th, td {
+            padding: 0.8rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--surface);
+            font-weight: 600;
+            color: var(--accent);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Two columns */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin: 1.2rem 0;
+        }
+
+        .col-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .col-label.before { color: var(--orange); }
+        .col-label.after { color: var(--green); }
+
+        /* Use-case grid */
+        .usecase-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .usecase-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.2rem;
+            transition: border-color 0.2s;
+        }
+
+        .usecase-card:hover { border-color: var(--accent); }
+
+        .usecase-card .field {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--highlight);
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+        }
+
+        .usecase-card h4 {
+            font-size: 0.95rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .usecase-card p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* Tool links */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .tool-link {
+            display: block;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.2rem;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .tool-link:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+
+        .tool-link h4 { color: var(--text); font-size: 0.95rem; margin-bottom: 0.3rem; }
+        .tool-link p { color: var(--text-muted); font-size: 0.8rem; margin: 0; }
+
+        /* Technique card */
+        .technique {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.8rem;
+            margin: 1.5rem 0;
+        }
+
+        .technique-header {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .technique-num {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .technique-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+
+        /* Numbered step */
+        .steps {
+            counter-reset: step;
+            list-style: none;
+            margin: 1rem 0;
+        }
+
+        .steps li {
+            counter-increment: step;
+            padding: 0.6rem 0 0.6rem 2.5rem;
+            position: relative;
+            border-left: 2px solid var(--border);
+            margin-left: 0.8rem;
+        }
+
+        .steps li::before {
+            content: counter(step);
+            position: absolute;
+            left: -0.8rem;
+            top: 0.5rem;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            font-size: 0.72rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .steps li:last-child { border-left-color: transparent; }
+
+        /* Flow diagram */
+        .flow {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0;
+            margin: 1.2rem 0;
+            font-size: 0.88rem;
+        }
+
+        .flow-step {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .flow-arrow { color: var(--accent); font-weight: 700; font-size: 1.1rem; padding-left: 1.5rem; }
+
+        /* Week recap */
+        .week-pills {
+            display: flex;
+            gap: 0.8rem;
+            margin: 1.2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .week-pill {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.8rem 1.2rem;
+            font-size: 0.82rem;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .week-pill .week-num {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 0.3rem;
+            font-weight: 600;
+        }
+
+        .week-pill strong { color: var(--text); }
+        .week-pill.current { border-color: var(--accent); background: var(--accent-soft); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .slide { padding: 3rem 1.5rem; }
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.6rem; }
+            .two-col { grid-template-columns: 1fr; }
+            .pillars { grid-template-columns: 1fr; }
+            .nav-dots { display: none; }
+            .tools-grid, .usecase-grid { grid-template-columns: 1fr; }
+            .week-pills { flex-direction: column; }
+        }
+
+        /* Lists */
+        ul, ol { margin: 0.8rem 0 1rem 1.5rem; }
+        li { margin-bottom: 0.4rem; }
+
+        a { color: var(--blue); text-decoration: none; }
+        a:hover { color: var(--accent); text-decoration: underline; }
+
+        /* ===== ABOUT ME SLIDE ===== */
+        .about-details {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-top: 1.5rem;
+            overflow: hidden;
+        }
+        .about-details > summary {
+            cursor: pointer;
+            list-style: none;
+            padding: 1.2rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+            color: var(--text);
+            transition: background 0.15s ease;
+        }
+        .about-details > summary::-webkit-details-marker { display: none; }
+        .about-details > summary:hover { background: var(--surface-2); }
+        .about-details > summary::after {
+            content: '+';
+            font-size: 1.5rem;
+            color: var(--accent);
+            transition: transform 0.2s ease;
+            font-weight: 300;
+        }
+        .about-details[open] > summary::after { content: '−'; }
+        .about-details summary .summary-eyebrow {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-right: 0.8rem;
+        }
+        .about-body {
+            padding: 0 1.5rem 1.5rem;
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+        .about-bullets { list-style: none; margin: 0; padding: 0; }
+        .about-bullets li {
+            padding: 0.55rem 0;
+            border-bottom: 1px dashed var(--border);
+            font-size: 0.92rem;
+            line-height: 1.55;
+        }
+        .about-bullets li:last-child { border-bottom: none; }
+        .about-bullets .role-detail {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            margin-top: 0.3rem;
+            line-height: 1.7;
+        }
+        .about-bullets .mono {
+            font-family: 'Consolas', 'Courier New', monospace;
+            color: var(--text);
+        }
+        .about-bullets .hl { color: var(--accent); }
+        .about-bullets .hl-coral { color: var(--highlight); }
+        .about-bullets .hl-mint { color: var(--green); }
+        .about-portrait {
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .about-portrait img { width: 100%; display: block; }
+        .about-socials {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .about-socials div span:first-child {
+            display: inline-block;
+            width: 28px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.7rem;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+        @media (max-width: 768px) {
+            .about-body { grid-template-columns: 1fr; }
+        }
+
+        /* ===== CLOSING SLIDE ===== */
+        .close-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 3rem;
+            align-items: center;
+            margin-top: 1.5rem;
+        }
+        .close-headline {
+            font-size: clamp(2.2rem, 5vw, 3.2rem);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+        }
+        .close-quote {
+            margin-top: 1.8rem;
+            padding: 1.2rem 1.5rem;
+            border-left: 3px solid var(--accent);
+            background: var(--accent-soft);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            font-style: italic;
+            color: var(--text);
+        }
+        .close-quote cite {
+            display: block;
+            margin-top: 0.7rem;
+            font-style: normal;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+        .close-cta {
+            margin-top: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+        .qr-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .qr-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.2rem;
+            text-align: center;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .qr-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+        }
+        .qr-frame {
+            background: #fff;
+            border-radius: 8px;
+            padding: 0.6rem;
+            display: inline-block;
+        }
+        .qr-frame img { display: block; width: 160px; height: 160px; }
+        .qr-label {
+            margin-top: 0.7rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .qr-label .hl { color: var(--accent); font-weight: 600; }
+        .qr-label .hl-mint { color: var(--green); font-weight: 600; }
+        .qr-url {
+            margin-top: 0.3rem;
+            font-family: 'Consolas', monospace;
+            font-size: 0.78rem;
+            color: var(--text);
+        }
+        @media (max-width: 768px) {
+            .close-grid { grid-template-columns: 1fr; gap: 2rem; }
+            .qr-stack { flex-direction: row; justify-content: center; flex-wrap: wrap; }
+        }
+
+        /* Highlight emphasis */
+        .em-box {
+            display: inline-block;
+            background: var(--accent-soft);
+            border: 1px solid rgba(99,102,241,0.2);
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        /* Sub-slide spacing for content slides */
+        .sub-section {
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+        }
+
+        /* CO-STAR */
+        .costar-grid {
+            display: grid;
+            grid-template-columns: auto 1fr 1fr;
+            gap: 0;
+            margin: 1.5rem 0;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .costar-grid > div {
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.88rem;
+        }
+
+        .costar-grid > div:nth-child(3n+1) {
+            background: var(--accent-soft);
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .costar-grid > div:nth-child(3n+2) { font-weight: 600; }
+        .costar-grid > div:nth-child(3n+3) { color: var(--text-muted); }
+
+        /* LLM comparison */
+        .llm-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .llm-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.2rem;
+        }
+
+        .llm-card h4 {
+            font-size: 0.95rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .llm-card p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 0.3rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+
+    <nav class="nav-dots" id="navDots">
+        <a href="#title"><span class="tip">Welcome</span></a>
+        <a href="#about"><span class="tip">About Me</span></a>
+        <a href="#journey"><span class="tip">Your Journey</span></a>
+        <a href="#demo"><span class="tip">Live Demo</span></a>
+        <a href="#evolution"><span class="tip">Why This Matters</span></a>
+        <a href="#techniques"><span class="tip">Techniques</span></a>
+        <a href="#notebooklm"><span class="tip">NotebookLM</span></a>
+        <a href="#build"><span class="tip">Build</span></a>
+        <a href="#ideas"><span class="tip">Ideas</span></a>
+        <a href="#next"><span class="tip">Assignment</span></a>
+        <a href="#close"><span class="tip">Connect</span></a>
+    </nav>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 1: TITLE -->
+    <!-- ============================================================ -->
+    <section class="slide" id="title">
+        <div class="slide-inner" style="text-align: center;">
+            <div class="slide-label">AI Launchpad &middot; Week 5</div>
+            <h1><span class="gradient-text">Advanced Prompting &amp;<br>Your First AI Assistant</span></h1>
+            <p class="big-text" style="margin: 1.5rem auto; max-width: 600px;">
+                Better prompts. Smarter assistants. AI that works <em>for your context</em>.
+            </p>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 2rem;">
+                Future World Alliance &middot; June 1, 2026 &middot; Led by Tezan Sahu
+            </p>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 1b: ABOUT ME (collapsed by default; expand live) -->
+    <!-- ============================================================ -->
+    <section class="slide" id="about" style="min-height: auto; padding-top: 4rem; padding-bottom: 4rem;">
+        <div class="slide-inner">
+            <div class="slide-label">A Quick Hello</div>
+            <h2>A little <em>about me</em></h2>
+            <p style="color: var(--text-muted); margin-top: 0.6rem;">30 seconds on whose taste you're inheriting for the next hour. Tap to expand.</p>
+
+            <details class="about-details">
+                <summary>
+                    <span><span class="summary-eyebrow">Speaker</span> Tezan Sahu — Applied Scientist, Microsoft M365 Copilot</span>
+                </summary>
+                <div class="about-body">
+                    <ul class="about-bullets">
+                        <li>
+                            <strong>Microsoft IDC</strong> <span style="color:var(--text-muted);">(2021 – Present)</span>
+                            <div class="role-detail">
+                                <span class="mono hl">Applied Scientist II</span> <span style="color:var(--text-muted);">(2025 – )</span> &middot; M365 Copilot Extensibility<br>
+                                <span class="mono">Software Engineer II</span> <span style="color:var(--text-muted);">(2024 – 25)</span> &middot; M365 Copilot Extensibility<br>
+                                <span class="mono">Data &amp; Applied Scientist II</span> <span style="color:var(--text-muted);">(2023 – 24)</span> &middot; Bing Autosuggest + Search History<br>
+                                <span class="mono">Data &amp; Applied Scientist</span> <span style="color:var(--text-muted);">(2021 – 23)</span> &middot; Bing Autosuggest
+                            </div>
+                        </li>
+                        <li><strong>Visiting Faculty</strong> &middot; Bower School of Entrepreneurship</li>
+                        <li>
+                            <strong>IIT Bombay</strong> <span style="color:var(--text-muted);">(2017 – 21)</span>
+                            <div class="role-detail">
+                                <span class="mono hl">Institute Rank 2</span><br>
+                                Major &middot; Mechanical Engineering &middot; <span class="mono">9.90/10</span><br>
+                                Minor &middot; Computer Science &amp; Engineering
+                            </div>
+                        </li>
+                        <li>Author &middot; <span class="hl-coral"><strong>Beyond Code</strong></span> <span style="color:var(--text-muted);">(National Bestseller)</span></li>
+                        <li>Author &middot; <span class="hl-mint"><strong>Low-Pass Filter</strong></span> — an AI newsletter</li>
+                        <li><span class="mono hl">7</span> US Patents &middot; <span class="mono hl">2</span> Research Papers</li>
+                        <li>Empowered <span class="hl"><strong>20,000+</strong></span> students &amp; professionals in AI &amp; Data Science</li>
+                    </ul>
+                    <div>
+                        <div class="about-portrait">
+                            <img src="assets/profile-pic.png" alt="Tezan Sahu">
+                        </div>
+                        <div class="about-socials">
+                            <div><span>li</span>linkedin.com/in/tezan-sahu</div>
+                            <div><span>tw</span>@tezansahu</div>
+                            <div><span>web</span>tezansahu.com</div>
+                        </div>
+                    </div>
+                </div>
+            </details>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 2: YOUR JOURNEY SO FAR -->
+    <!-- ============================================================ -->
+    <section class="slide" id="journey">
+        <div class="slide-inner">
+            <div class="slide-label">Where You Are</div>
+            <h2>Your AI Journey So Far</h2>
+
+            <div class="week-pills">
+                <div class="week-pill">
+                    <div class="week-num">Week 1</div>
+                    <strong>Prompt Foundations</strong><br>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">Role + Context + Task + Format</span>
+                </div>
+                <div class="week-pill">
+                    <div class="week-num">Week 2</div>
+                    <strong>Content &amp; Creativity</strong><br>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">NotebookLM, ElevenLabs, HeyGen</span>
+                </div>
+                <div class="week-pill">
+                    <div class="week-num">Week 3</div>
+                    <strong>No-Code Apps</strong><br>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">Claude as design partner → Glide / AppSheet</span>
+                </div>
+                <div class="week-pill">
+                    <div class="week-num">Week 4</div>
+                    <strong>Automation</strong><br>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">Make.com, Power Automate, workflows</span>
+                </div>
+                <div class="week-pill current">
+                    <div class="week-num" style="color: var(--accent);">Week 5 — Today</div>
+                    <strong>Advanced Prompting &amp; AI Assistants</strong><br>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">Custom GPTs, Gemini Gems, NotebookLM power features</span>
+                </div>
+            </div>
+
+            <blockquote style="margin-top: 2rem;">
+                In Week 1, you learned how to ask AI a good question.<br>
+                Today, you'll learn how to build an AI that already knows what you need — <strong>every single time</strong>.
+            </blockquote>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 3: LIVE DEMO -->
+    <!-- ============================================================ -->
+    <section class="slide" id="demo">
+        <div class="slide-inner">
+            <div class="slide-label">Live Demo</div>
+            <h2>Watch This</h2>
+            <p class="big-text">You're a data analyst wondering if AI will automate your job. Watch a custom AI assistant answer that — backed by real data from the WEF, IMF, and Goldman Sachs — in 60 seconds.</p>
+
+            <div class="card accent" style="margin-top: 2rem;">
+                <h3 style="margin-top: 0; color: var(--highlight);">The "AI Career Navigator"</h3>
+                <p style="color: var(--text-muted); margin-bottom: 1rem;">A research-grounded AI career advisor. It routes between multiple workflows — today we'll watch it assess career risk:</p>
+
+                <ol class="steps">
+                    <li><strong>Risk Assessment</strong> — how exposed is YOUR role to AI automation? (with cited data)</li>
+                    <li><strong>What's Actually Happening</strong> — which tasks in your role are at risk vs. safe?</li>
+                    <li><strong>The Opportunity</strong> — how can you USE AI to become more valuable, not less?</li>
+                    <li><strong>Skill Priorities</strong> — what to learn in the next 6 months, ranked by market signal</li>
+                    <li><strong>Scenario Stress-Test</strong> — does this advice hold across multiple plausible futures?</li>
+                </ol>
+            </div>
+
+            <div class="card green" style="margin-top: 1.5rem;">
+                <p style="margin: 0;"><strong>Why this matters:</strong> This same Gem also does skill-gap analysis, career pivot evaluation, "what should I learn next?" recommendations, and future-of-work briefings. One assistant. Multiple workflows. Grounded in real data, not vibes — because it has research uploaded as knowledge files.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 4: FROM PROMPTS TO ASSISTANTS -->
+    <!-- ============================================================ -->
+    <section class="slide" id="evolution">
+        <div class="slide-inner">
+            <div class="slide-label">The Big Idea</div>
+            <h2>From One-Off Prompts to<br>Persistent AI Assistants</h2>
+
+            <table style="margin-top: 1.5rem;">
+                <tr>
+                    <th>Approach</th>
+                    <th>What Happens</th>
+                    <th>Result</th>
+                </tr>
+                <tr>
+                    <td><strong>Basic prompt</strong><br><span style="color:var(--text-muted);font-size:0.8rem;">(Week 1)</span></td>
+                    <td>"Give me feedback on this resume bullet"</td>
+                    <td style="color:var(--orange);">Generic platitudes</td>
+                </tr>
+                <tr>
+                    <td><strong>Context-rich prompt</strong><br><span style="color:var(--text-muted);font-size:0.8rem;">(Week 1 + framework)</span></td>
+                    <td>"I'm a data analyst with 3 years experience. Will AI replace my job? What should I learn? Give me specifics, not platitudes..."</td>
+                    <td style="color:var(--yellow);">Better — situationally aware</td>
+                </tr>
+                <tr>
+                    <td><strong>Custom assistant</strong><br><span style="color:var(--text-muted);font-size:0.8rem;">(Today)</span></td>
+                    <td>Your Gem already has WEF, IMF, and O'Reilly data uploaded — you just ask your question and it answers with cited statistics, scenario analysis, and a concrete learning plan</td>
+                    <td style="color:var(--green);">Dramatically better — data-grounded, no setup each time</td>
+                </tr>
+            </table>
+
+            <div class="sub-section">
+                <h3>The 3 Pillars of an AI Assistant</h3>
+                <div class="pillars">
+                    <div class="pillar active">
+                        <div class="icon">📋</div>
+                        <h4>Instructions</h4>
+                        <p>System prompt — who it is, how it behaves, what it always does</p>
+                        <span class="badge free">Today ✓</span>
+                    </div>
+                    <div class="pillar active">
+                        <div class="icon">📚</div>
+                        <h4>Knowledge</h4>
+                        <p>Documents, data, and context it can reference</p>
+                        <span class="badge free">Today ✓</span>
+                    </div>
+                    <div class="pillar future">
+                        <div class="icon">⚡</div>
+                        <h4>Actions</h4>
+                        <p>APIs, web search, tool use, code execution</p>
+                        <span class="badge later">Weeks 7–8</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sub-section">
+                <h3>Context Engineering</h3>
+                <blockquote>
+                    "Prompt engineering is now context engineering. You're not writing a single instruction — you're designing the full information environment your AI operates within."
+                    <cite>— Andrej Karpathy, 2025</cite>
+                </blockquote>
+                <p>In Week 1, you learned to write a single good prompt. Today you're designing the <em>entire context</em> — role, constraints, examples, format — so your assistant works right every time without hand-holding.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 5: ADVANCED TECHNIQUES -->
+    <!-- ============================================================ -->
+    <section class="slide" id="techniques" style="min-height: auto; padding-top: 5rem; padding-bottom: 3rem;">
+        <div class="slide-inner">
+            <div class="slide-label">Advanced Techniques</div>
+            <h2>Prompting Techniques That<br>Change the Output</h2>
+            <p class="big-text">These are building blocks you'll embed directly into your assistant's system prompt.</p>
+
+            <!-- CO-STAR -->
+            <div class="sub-section">
+                <h3>The CO-STAR Framework</h3>
+                <p>A checklist for writing complete system prompts. Use it so you don't miss anything:</p>
+
+                <div class="costar-grid">
+                    <div>C</div><div>Context</div><div>Who are you helping? What's their situation?</div>
+                    <div>O</div><div>Objective</div><div>What is this assistant's single purpose?</div>
+                    <div>S</div><div>Style</div><div>How does it write? Formal, casual, provocative?</div>
+                    <div>T</div><div>Tone</div><div>What emotion? Confident, empathetic, challenging?</div>
+                    <div>A</div><div>Audience</div><div>Who's reading the output?</div>
+                    <div>R</div><div>Response Format</div><div>Structure for every response: bullets, headers, tables?</div>
+                </div>
+            </div>
+
+            <!-- Technique 1 -->
+            <div class="technique">
+                <div class="technique-header">
+                    <span class="technique-num">1</span>
+                    <span class="technique-title">Few-Shot Prompting</span>
+                </div>
+                <p>Give AI 2-3 examples of what "good" looks like. <strong>Showing beats telling.</strong> The single most underused technique.</p>
+
+                <div class="two-col" style="margin-top: 1.2rem;">
+                    <div>
+                        <div class="col-label before">Without examples</div>
+                        <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>Rewrite these resume bullets to be more impactful:
+- Managed social media accounts for the marketing team
+- Worked with cross-functional teams to launch new features
+- Improved customer satisfaction scores</div>
+                        <p style="color: var(--orange); font-size: 0.82rem; margin-top: 0.5rem;">→ Adds vague power verbs ("Spearheaded", "Drove") but no numbers, no specificity</p>
+                    </div>
+                    <div>
+                        <div class="col-label after">With 3 examples</div>
+                        <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>Rewrite each resume bullet to follow this pattern: [strong verb] + [specific scope] + [measurable outcome with business impact]. Here are 3 examples of weak → strong rewrites:
+
+Weak: "Helped onboard new employees"
+Strong: "Redesigned onboarding for 40+ new hires, cutting time-to-productivity from 6 weeks to 3 and reducing 90-day attrition by 35%"
+
+Weak: "Led team meetings"
+Strong: "Restructured weekly engineering standups (12 people, 4 squads) — cut meeting time 50% while shipping 3x more decisions per week per data from retro surveys"
+
+Weak: "Improved customer satisfaction"
+Strong: "Rebuilt the support escalation flow after analyzing 200+ negative tickets — raised CSAT from 3.8 to 4.5 in one quarter and recovered 8 at-risk accounts ($240K ARR)"
+
+Now rewrite these:
+- Managed social media accounts for the marketing team
+- Worked with cross-functional teams to launch new features
+- Improved customer satisfaction scores</div>
+                        <p style="color: var(--green); font-size: 0.82rem; margin-top: 0.5rem;">→ Mirrors the pattern: real numbers, real scope, business outcome</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technique 2 -->
+            <div class="technique">
+                <div class="technique-header">
+                    <span class="technique-num">2</span>
+                    <span class="technique-title">Chain-of-Thought Prompting</span>
+                </div>
+                <p>Ask AI to reason step-by-step before answering. Dramatically improves accuracy on complex decisions.</p>
+
+                <div class="two-col" style="margin-top: 1.2rem;">
+                    <div>
+                        <div class="col-label before">Without CoT</div>
+                        <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>I have two job offers. Offer A: $115K base, established Series C company, in-office (45-min commute), equity worth ~$40K/year if it vests. Offer B: verbally indicated by a YC seed-stage startup, expected ~$130K base + better equity but they need until next Wednesday to make it official. My current job ends Nov 25 and rent is due Dec 1. Should I accept Offer A now or wait for B?</div>
+                        <p style="color: var(--orange); font-size: 0.82rem; margin-top: 0.5rem;">→ Gives a quick "take A, bird in hand" answer; misses real tradeoffs</p>
+                    </div>
+                    <div>
+                        <div class="col-label after">With CoT</div>
+                        <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>I have two job offers. Offer A: $115K base, Series C, in-office (45-min commute), ~$40K/year equity. Offer B: verbal from a YC seed startup, expected ~$130K + better equity, but won't be official until next Wednesday. Current job ends Nov 25; rent due Dec 1.
+
+Think through this step by step before giving your recommendation:
+1. Financial reality — what's my runway if I wait 5 extra days? Worst case if Offer B falls through?
+2. Risk-adjusted compensation — Offer B's equity is higher EV but probability of vesting is much lower (most seed startups die)
+3. Negotiation leverage — can I use Offer A to either (a) accelerate B's timeline or (b) push A's base up?
+4. Signal of how each company operates — a YC team that needs 5 days to confirm an offer is telling me something
+5. Reversibility — if I accept A and B comes in higher next week, can I rescind?
+Then give me your final recommendation with clear reasoning.</div>
+                        <p style="color: var(--green); font-size: 0.82rem; margin-top: 0.5rem;">→ Surfaces leverage moves and risks a quick answer would miss</p>
+                    </div>
+                </div>
+
+                <p style="margin-top: 1rem;"><strong>Pro tip for system prompts:</strong></p>
+                <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>Always reason through the problem step by step before giving your final answer. Show your thinking process.</div>
+            </div>
+
+            <!-- Technique 3 -->
+            <div class="technique">
+                <div class="technique-header">
+                    <span class="technique-num">3</span>
+                    <span class="technique-title">Tree of Thoughts</span>
+                </div>
+                <p>Instead of one reasoning path, explore multiple paths and evaluate them. Like a panel of experts debating before giving you an answer.</p>
+
+                <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>Imagine three different experts are answering this question.
+All experts will write down 1 step of their thinking, then share it with the group.
+Then all experts will go on to the next step, etc.
+If any expert realises they're wrong at any point, they leave.
+
+The question is: I'm 28, mid-level data analyst at a stable insurance company ($95K, fully remote, low growth). I have 3 paths I'm weighing for the next 12 months. Path A: stay and aim for senior analyst promotion (likely, +$15K, but same boring domain). Path B: pivot to a data scientist role at a Series B startup (50% pay cut to $70K but equity + skill jump). Path C: spend 6 months self-funded learning ML + building a portfolio, then job-search aggressively. Which path should I commit to and why?</div>
+
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.8rem;">
+                    <em>This is how reasoning models (Gemini 2.5 "thinking mode", OpenAI o1) work internally — exploring multiple branches before committing.</em>
+                </p>
+            </div>
+
+            <!-- Technique 4 -->
+            <div class="technique">
+                <div class="technique-header">
+                    <span class="technique-num">4</span>
+                    <span class="technique-title">Structured Output</span>
+                </div>
+                <p>Tell AI exactly what format to respond in — so the output is immediately usable, not just readable.</p>
+
+                <div class="two-col" style="margin-top: 1.2rem;">
+                    <div>
+                        <div class="col-label before">Unstructured</div>
+                        <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>Here's a job posting I'm thinking of applying to. Tell me what I'm really signing up for and whether it's a good fit.
+
+[PASTE JOB POSTING]</div>
+                        <p style="color: var(--orange); font-size: 0.82rem; margin-top: 0.5rem;">→ Rambling paragraphs; you still have to dig out the actual answer</p>
+                    </div>
+                    <div>
+                        <div class="col-label after">Structured</div>
+                        <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>Analyze this job posting and tell me what I'm really signing up for.
+
+Respond in EXACTLY this format:
+
+## Role Essence: [one sentence — what this job ACTUALLY is, not the title]
+## Top 3 Must-Haves: [the requirements they cannot flex on]
+## Nice-to-Haves: [the requirements they CAN flex on]
+## Implicit Red Flags: [things hidden in the language — "wears many hats" = chaos, "fast-paced" = burnout, etc.]
+## Salary Band Estimate: [range + reasoning based on level, location, company stage]
+## Who This Role Is REALLY For: [one sentence describing the ideal candidate persona]
+## Negotiation Levers: [2 things you can probably negotiate beyond base]
+
+[PASTE JOB POSTING]</div>
+                        <p style="color: var(--green); font-size: 0.82rem; margin-top: 0.5rem;">→ Instantly scannable. Drop into your job-hunt tracker.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technique 5 -->
+            <div class="technique">
+                <div class="technique-header">
+                    <span class="technique-num">5</span>
+                    <span class="technique-title">Prompt Chaining</span>
+                </div>
+                <p>Break complex tasks into steps. Each step outputs <strong>structured JSON</strong> that feeds the next. The model does analysis FIRST, writes SECOND.</p>
+
+                <p style="margin: 1rem 0 0.5rem; font-weight: 600;">Example: Job posting + your experience → Perfectly targeted cover letter opening</p>
+                <div class="flow">
+                    <span class="flow-step">Step 1: Parse job posting → JSON of requirements with priorities, implicit concerns, and language to mirror</span>
+                    <span class="flow-arrow">↓</span>
+                    <span class="flow-step">Step 2: Map YOUR experience against that JSON → Fit matrix with strongest match, gaps to reframe, and positioning angle</span>
+                    <span class="flow-arrow">↓</span>
+                    <span class="flow-step">Step 3: Using the fit matrix → Write 4 sentences leading with your rarest strong match, mirroring the posting's language</span>
+                </div>
+
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.8rem;">Why chaining wins: single-shot tries to extract, analyze, and write simultaneously — defaulting to the OBVIOUS match (years of experience) instead of the STRATEGIC one (the rare proof point that other applicants lack). Chaining forces the model to analyze first, so it discovers what to lead with before writing a single word.</p>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.4rem;">You do this manually today (copy-paste JSON output of one step → input of next). In Week 7, you'll automate chains with Make.com so they run without you.</p>
+                <p style="margin-top: 0.8rem;"><a href="prompt-chaining-demo.html" target="_blank" style="color: var(--accent); text-decoration: underline; font-size: 0.9rem;">→ Open full side-by-side demo with copyable prompts</a></p>
+            </div>
+
+            <!-- Bonus: deeper-dive reference -->
+            <div style="margin-top: 2rem; padding: 1.4rem 1.6rem; background: var(--accent-soft); border: 1px solid rgba(99,102,241,0.25); border-radius: var(--radius);">
+                <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); margin-bottom: 0.5rem;">Going Deeper · Bonus Resource</div>
+                <p style="margin: 0 0 0.6rem; font-size: 0.95rem;">
+                    We covered 5 techniques today. There are <strong>30+ more</strong> — Tree of Thoughts, Self-Consistency, ReAct, Chain-of-Verification, Self-Discover, and others from 2022 → 2026.
+                </p>
+                <p style="margin: 0;"><a href="prompting-techniques-reference.html" target="_blank" style="color: var(--accent); text-decoration: underline; font-size: 0.9rem; font-weight: 600;">→ Prompting Techniques Reference: 32 techniques with sources, use cases, and caveats</a></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 6: NOTEBOOKLM -->
+    <!-- ============================================================ -->
+    <section class="slide" id="notebooklm">
+        <div class="slide-inner">
+            <div class="slide-label">Knowledge Pillar</div>
+            <h2>NotebookLM — Beyond Summaries</h2>
+            <p class="big-text">You used NotebookLM for research in Week 2. Today: building reusable, queryable knowledge bases — and features most people don't know exist.</p>
+
+            <div class="usecase-grid" style="margin-top: 2rem;">
+                <div class="usecase-card">
+                    <div class="field">🧠 Mind Maps</div>
+                    <h4>Visual Concept Maps</h4>
+                    <p>See relationships between concepts across multiple sources, not just bullet summaries.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">🎙️ Audio Overviews</div>
+                    <h4>AI-Generated Podcasts</h4>
+                    <p>Your sources become a podcast-style conversation. Upload conflicting sources → instant debate.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">🎬 Video Overviews</div>
+                    <h4>Visual Explainers</h4>
+                    <p>Turn research into shareable video briefings for your team.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">🃏 Auto-Generated</div>
+                    <h4>Flashcards &amp; Quizzes</h4>
+                    <p>Upload training material → instant flashcards + quizzes from YOUR docs.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">📊 Data Viz</div>
+                    <h4>Infographics</h4>
+                    <p>Raw research → presentation-ready infographics in one click.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">📑 Presentations</div>
+                    <h4>Auto Slide Decks</h4>
+                    <p>Upload research → generates a full slide deck. Edit in Google Slides.</p>
+                </div>
+            </div>
+
+            <div class="card accent" style="margin-top: 2rem;">
+                <h3 style="margin-top: 0; color: var(--highlight);">Power User Hacks (Career Edition)</h3>
+                <ul>
+                    <li><strong>Pre-Interview Research:</strong> Upload a target company's About page + recent funding announcement + founder podcast + Glassdoor review summary → ask "What 3 questions should I ask in my interview that would impress the hiring manager AND help me filter if this is a good fit?"</li>
+                    <li><strong>Debate Mode for Career Decisions:</strong> Upload "Why you should join a startup" + "Why you should join big tech" → Audio Overview becomes a genuine debate — hear both sides argued by AI hosts</li>
+                    <li><strong>Voice Clone for Outreach:</strong> Upload YOUR past LinkedIn DMs and emails → then ask "Draft a cold outreach in MY voice" — it learns your style from your own writing</li>
+                    <li><strong>Job Posting Pattern Mining:</strong> Upload 10 job postings for roles you're interested in → ask "What skills appear in 8+ of these? What unusual requirements come up only in the senior-level ones?"</li>
+                </ul>
+            </div>
+
+            <div class="card green" style="margin-top: 1rem;">
+                <p style="margin: 0;"><strong>The connection:</strong> NotebookLM is the Knowledge pillar. Use it to RESEARCH (industry reports, company data, salary benchmarks) — then feed that intel into your custom AI Career Navigator Gem to STRUCTURE your next decision (skill roadmap, pivot evaluation, risk assessment).</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 7: BUILD -->
+    <!-- ============================================================ -->
+    <section class="slide" id="build" style="min-height: auto; padding-top: 5rem; padding-bottom: 3rem;">
+        <div class="slide-inner">
+            <div class="slide-label">Hands-On</div>
+            <h2>Build Your AI Assistant</h2>
+            <p class="big-text">Open Gemini Gems. Follow along. You'll have a working assistant in 15 minutes.</p>
+
+            <div class="tools-grid" style="margin-top: 2rem;">
+                <a href="https://gemini.google.com/gems/create?hl=en-GB" target="_blank" class="tool-link">
+                    <h4>Gemini Gems →</h4>
+                    <p>Primary — completely free</p>
+                    <span class="badge free">Free</span>
+                </a>
+                <a href="https://chatgpt.com/gpts/editor" target="_blank" class="tool-link">
+                    <h4>Custom GPTs →</h4>
+                    <p>Alternative — needs ChatGPT Plus</p>
+                    <span class="badge paid">Plus</span>
+                </a>
+                <a href="https://copilotstudio.microsoft.com" target="_blank" class="tool-link">
+                    <h4>Copilot Studio →</h4>
+                    <p>Alternative — Microsoft 365</p>
+                    <span class="badge paid">Enterprise</span>
+                </a>
+            </div>
+
+            <!-- Live demo system prompt -->
+            <div class="sub-section">
+                <h3>The System Prompt — AI Career Navigator</h3>
+                <p>Watch as we build this line by line. Every line is a deliberate choice using the techniques you just learned. Notice how it ROUTES between workflows — one Gem, many career questions. And notice: the knowledge files are real research, not personal data.</p>
+
+                <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>You are AI Career Navigator — a research-grounded career strategist that helps professionals and students make smart career decisions in the age of AI.
+
+CONTEXT: You have access to uploaded knowledge files containing real data from the World Economic Forum (Future of Jobs Report 2025), IMF (2026 skills analysis), Goldman Sachs Research, O'Reilly Technology Trends Report, and WEF scenario planning. ALWAYS cite specific numbers and sources from these files — never give generic advice. The user will share their specific role, experience level, and situation in the conversation.
+
+OBJECTIVE: Provide data-backed, decisive career guidance. Every recommendation must reference real statistics or trends from the knowledge files.
+
+PROCESS — First, identify which workflow the user is asking for, then follow the matching structure:
+
+1. RISK ASSESSMENT ("Will AI take my job?") →
+   ## Exposure Level (cite the specific % from IMF/WEF data for their role category)
+   ## What's Actually at Risk (which tasks in their role are automatable vs. complemented)
+   ## The Opportunity (how AI makes their role MORE valuable if used right)
+   ## Verdict (direct — not "it depends")
+
+2. SKILL ROADMAP ("What should I learn?") →
+   ## Your Current Position (map their stated skills to market demand data)
+   ## High-Signal Skills to Add (cite growth % from O'Reilly/WEF — ranked by ROI)
+   ## Skills to Deprioritize (what's declining or being automated — with data)
+   ## 90-Day Learning Plan (specific, sequenced, with free/paid resource mix)
+
+3. CAREER PIVOT EVALUATION ("Should I switch to X?") →
+   ## Market Reality (demand data for the target role — growing or shrinking?)
+   ## Scenario Stress-Test (does this move work across the 4 WEF 2030 scenarios?)
+   ## Transferable vs. Gap (what carries over, what you'd need to build)
+   ## Risk-Adjusted Recommendation (decisive, with timeline)
+
+4. FUTURE-OF-WORK BRIEFING ("What's happening in my industry?") →
+   ## The Data (key statistics relevant to their industry/role from the files)
+   ## What's Actually Changing (separate hype from substance — cite sources)
+   ## Who Wins, Who Loses (specific role categories, with numbers)
+   ## So What? (2-3 implications for the user's specific situation)
+
+5. "AM I LEARNING THE RIGHT THINGS?" →
+   ## What You're Investing In (reflect back their stated learning path)
+   ## Market Signal Check (is demand for these skills growing or shrinking? Cite O'Reilly data)
+   ## The Prompt Engineering Question (address the nuance — 456% growth but peaked in 2023)
+   ## Adjusted Priorities (what to keep, add, or drop — with reasoning)
+
+STYLE: Direct. Data-first. Every claim backed by a specific number from the files.
+TONE: A sharp analyst who respects your time — not a cheerleader, not a doomsayer.
+
+CONSTRAINTS:
+- EVERY response must cite at least 2-3 specific statistics or findings from the knowledge files. No vague claims.
+- Never say "AI will take all jobs" or "AI won't affect you" — the truth is always nuanced and role-specific.
+- If the user doesn't specify their role or experience level, ask BEFORE answering. You need this to be specific.
+- Distinguish between what the DATA shows vs. what is speculation. Label clearly.
+- Always end with one concrete action the user can take this week.
+- When discussing scenarios, always note which WEF 2030 scenario the user's assumptions align with.
+- Never fabricate statistics. If the files don't cover a specific role, say so and use the closest available data.
+
+RESPONSE FORMAT: Always use the exact header structure for the matched workflow. Cite sources inline (e.g., "WEF 2025", "IMF Jan 2026", "O'Reilly 2024").
+
+EXAMPLE:
+User: "I'm a junior data analyst (2 years experience). Should I be worried about AI replacing me? What should I focus on learning?"
+→ ## Exposure Level: High. IMF data shows ~60% of jobs in advanced economies are AI-impacted. Data analysis is partially automatable — specifically: routine reporting, SQL queries, basic visualization. Goldman Sachs estimates 25-50% of exposed job workloads could be replaced.
+→ ## What's Actually at Risk: The "pull data, make chart, present finding" loop. AI can already do this. What it CAN'T do: define what questions matter, evaluate data quality, communicate findings to skeptical stakeholders, design the data architecture.
+→ ## The Opportunity: Data Engineering is up 29% (O'Reilly 2024). RAG/LangChain skills went from zero to PyTorch-level adoption. The analyst who can BUILD AI-powered analysis tools is 10x more valuable than one who just runs queries.
+→ ## Skill Priorities: (1) Data engineering fundamentals — up 29%, (2) RAG architecture — fastest-growing AI skill, (3) AI evaluation — knowing when output is wrong, (4) Stakeholder communication — up 4.5% and AI-proof.
+→ ## Scenario Check: This advice holds in 3 of 4 WEF scenarios. Only fails in "Stalled Progress" (where basic analyst skills remain adequate longer).
+→ ## Action This Week: Take one recurring report you produce manually. Build a prototype that automates 80% of it using an AI tool. Show your manager. That's your proof of value.</div>
+            </div>
+
+            <!-- Knowledge files -->
+            <div class="sub-section">
+                <h3>The Knowledge Files — Upload These to Your Gem</h3>
+                <p>Instructions tell the Gem HOW to think. Knowledge files give it REAL DATA to reason with. Together = grounded, not generic. Upload these 3 research files in the Gem's "Knowledge" section — they're the reason this Gem can cite actual statistics instead of hallucinating.</p>
+
+                <div class="usecase-grid" style="margin-top: 1rem;">
+                    <div class="usecase-card">
+                        <div class="field">📊 ai-job-market-data.md</div>
+                        <h4>Hard Numbers</h4>
+                        <p>WEF, IMF, Goldman Sachs data: 170M new jobs, 92M displaced, 40% global exposure, wage premiums for new skills. The Gem cites these.</p>
+                    </div>
+                    <div class="usecase-card">
+                        <div class="field">🛠️ ai-skills-landscape.md</div>
+                        <h4>What's In Demand</h4>
+                        <p>O'Reilly platform data: Prompt Engineering +456%, LangChain exploding, Python declining -5.3%, security booming. Skill-by-skill growth rates.</p>
+                    </div>
+                    <div class="usecase-card">
+                        <div class="field">🔮 ai-career-scenarios-2030.md</div>
+                        <h4>Four Futures</h4>
+                        <p>WEF's 2×2 scenario matrix: Supercharged Progress, Age of Displacement, Co-Pilot Economy, Stalled Progress. For stress-testing decisions.</p>
+                    </div>
+                </div>
+
+                <p style="margin-top: 1.2rem; color: var(--text-muted); font-size: 0.9rem;">→ All 3 files are in the <code>gem-knowledge/</code> subfolder. They contain real, cited data from published reports — not made-up personas. This is what makes the Gem's answers verifiable.</p>
+            </div>
+
+            <!-- Template -->
+            <div class="sub-section">
+                <h3>Your Turn — Blank Template</h3>
+                <p>Fill in YOUR role, YOUR context, YOUR constraints. Then test with 3+ different inputs.</p>
+
+                <div class="prompt-block"><button class="copy-btn" onclick="copyBlock(this)">Copy</button>You are [ROLE — specific identity and purpose].
+
+CONTEXT: [Who are you helping? What do they already know?]
+
+OBJECTIVE: [Single clear purpose of this assistant]
+
+PROCESS:
+1. [First thing it always does]
+2. [Second step]
+3. [Third step]
+4. [Final output / recommendation]
+
+STYLE: [How it communicates — formal / casual / provocative / nurturing]
+TONE: [What emotion — confident / empathetic / challenging]
+
+CONSTRAINTS:
+- Always: [Required behavior]
+- Always: [Required behavior]
+- Never: [Forbidden behavior]
+- Never: [Forbidden behavior]
+
+RESPONSE FORMAT: [Exact structure for every response]
+
+EXAMPLE:
+User: "[Sample input]"
+Assistant: "[Ideal output demonstrating the behavior you want]"</div>
+
+                <div class="card green" style="margin-top: 1.5rem;">
+                    <p style="margin: 0;"><strong>Goal:</strong> Test with at least 3 different inputs. Your first version will be ~60% right. The magic is in iterating — adjust your constraints and examples based on what goes wrong.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 8: IDEAS -->
+    <!-- ============================================================ -->
+    <section class="slide" id="ideas" style="min-height: auto; padding-top: 5rem; padding-bottom: 3rem;">
+        <div class="slide-inner">
+            <div class="slide-label">Inspiration</div>
+            <h2>What Will You Build?</h2>
+            <p class="big-text">Not sure what to make? Here are ideas that solve real, specific problems:</p>
+
+            <div class="usecase-grid" style="margin-top: 2rem;">
+                <div class="usecase-card">
+                    <div class="field">Education</div>
+                    <h4>Misconception Detector</h4>
+                    <p>Topic + grade level → top 5 student misconceptions and how to address each proactively.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">Freelancing</div>
+                    <h4>Scope Creep Guardian</h4>
+                    <p>Original SOW + client's latest message → flags new scope vs. what's covered. Protects revenue.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">Nonprofits</div>
+                    <h4>Grant Narrative Drafter</h4>
+                    <p>Impact data + funder priorities → drafts the narrative section. Saves 20+ hours per cycle.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">Job Seeking</div>
+                    <h4>Interview Interrogator</h4>
+                    <p>Job description + resume → 10 hardest questions + tailored talking points for each.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">Community</div>
+                    <h4>FAQ Bot Designer</h4>
+                    <p>Upload your org's docs → an assistant that answers member questions accurately, 24/7.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">Research</div>
+                    <h4>Literature Contrarian</h4>
+                    <p>Your hypothesis → strongest counter-evidence + methodological critiques. Strengthens papers.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">Sales</div>
+                    <h4>Objection Pre-Loader</h4>
+                    <p>Your product + prospect's industry → 5 objections they'll raise + best response to each.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">Personal</div>
+                    <h4>Decision Coach</h4>
+                    <p>Any life decision → structured pros/cons + what you're not seeing + suggested next step.</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="field">Writing</div>
+                    <h4>Voice Consistency Editor</h4>
+                    <p>Upload 5 of your best pieces as examples → critiques new drafts against YOUR established style.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 9: WHAT'S NEXT -->
+    <!-- ============================================================ -->
+    <section class="slide" id="next">
+        <div class="slide-inner">
+            <div class="slide-label">Before You Leave</div>
+            <h2>Your Assignment</h2>
+
+            <div class="sub-section" style="margin-top: 1.5rem;">
+                <div class="card">
+                    <ol class="steps">
+                        <li><strong>Apply a technique</strong> — Take a prompt you already use. Rewrite using few-shot, CoT, or structured output. Run both versions, screenshot the difference.</li>
+                        <li><strong>Build your assistant</strong> — Gemini Gem or Custom GPT. A real use case: writing coach, FAQ bot, research assistant, practice partner.</li>
+                        <li><strong>Test with 5 inputs</strong> — Iterate on your system prompt based on what goes wrong.</li>
+                        <li><strong>Share in Teams</strong> — Your system prompt + 2 sample outputs + 2-3 sentence reflection.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="sub-section">
+                <h3>Resources</h3>
+                <div class="tools-grid">
+                    <a href="prompting-techniques-reference.html" target="_blank" class="tool-link">
+                        <h4>Prompting Techniques Reference &rarr;</h4>
+                        <p>Bonus: 32 techniques from basic to advanced, with sources</p>
+                    </a>
+                    <a href="https://www.promptingguide.ai" target="_blank" class="tool-link">
+                        <h4>Prompt Engineering Guide</h4>
+                        <p>DAIR.AI — covers all techniques, free</p>
+                    </a>
+                    <a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview" target="_blank" class="tool-link">
+                        <h4>Anthropic Prompt Guide</h4>
+                        <p>Best practices from Claude's creators</p>
+                    </a>
+                    <a href="https://support.google.com/gemini/answer/14516114" target="_blank" class="tool-link">
+                        <h4>Gemini Gems Docs</h4>
+                        <p>Official Google guide</p>
+                    </a>
+                    <a href="https://notebooklm.google.com" target="_blank" class="tool-link">
+                        <h4>NotebookLM</h4>
+                        <p>Build knowledge bases for free</p>
+                    </a>
+                </div>
+
+                <h3 style="margin-top: 1.5rem;">Free Certifications</h3>
+                <ul>
+                    <li><a href="https://anthropic.com/learn" target="_blank">Anthropic Academy</a> — Prompt Engineering Fundamentals (free certificate)</li>
+                    <li><a href="https://www.coursera.org/learn/prompt-engineering" target="_blank">Vanderbilt — Prompt Engineering for ChatGPT</a> (free to audit)</li>
+                    <li><a href="https://skillsbuild.org" target="_blank">IBM SkillsBuild — Generative AI Fundamentals</a> (free, Credly badge)</li>
+                    <li><a href="https://elementsofai.com" target="_blank">Elements of AI — University of Helsinki</a> (free certificate)</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 10: CLOSING / CONNECT -->
+    <!-- ============================================================ -->
+    <section class="slide" id="close">
+        <div class="slide-inner">
+            <div class="slide-label">That's all, folks</div>
+            <div class="close-grid">
+                <div>
+                    <h2 class="close-headline">
+                        Thanks for spending<br>
+                        an hour <span class="gradient-text">with me</span>.
+                    </h2>
+                    <div class="close-quote">
+                        &ldquo;The illiterate of the 21st century will not be those who cannot read and write, but those who cannot learn, unlearn, and relearn.&rdquo;
+                        <cite>— Alvin Toffler</cite>
+                    </div>
+                    <p class="close-cta">
+                        For more on AI, prompting, and what's actually worth your attention — connect with me →
+                    </p>
+                </div>
+                <div class="qr-stack">
+                    <div class="qr-card">
+                        <div class="qr-frame"><img src="assets/qr-linkedin.png" alt="QR code to linkedin.com/in/tezan-sahu"></div>
+                        <div class="qr-label">connect on <span class="hl">LinkedIn</span></div>
+                        <div class="qr-url">linkedin.com/in/tezan-sahu</div>
+                    </div>
+                    <div class="qr-card">
+                        <div class="qr-frame"><img src="assets/qr-newsletter.png" alt="QR code to lowpassfilter.substack.com"></div>
+                        <div class="qr-label">read <span class="hl-mint">Low-Pass Filter</span></div>
+                        <div class="qr-url">lowpassfilter.substack.com</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Progress bar
+        window.addEventListener('scroll', () => {
+            const scrollTop = document.documentElement.scrollTop;
+            const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const progress = (scrollTop / scrollHeight) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        });
+
+        // Nav dots active state
+        const slides = document.querySelectorAll('.slide');
+        const dots = document.querySelectorAll('.nav-dots a');
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.id;
+                    dots.forEach(dot => {
+                        dot.classList.toggle('active', dot.getAttribute('href') === '#' + id);
+                    });
+                }
+            });
+        }, { threshold: 0.3 });
+
+        slides.forEach(slide => observer.observe(slide));
+
+        // Copy button
+        function copyBlock(btn) {
+            const block = btn.parentElement;
+            const text = block.textContent.replace('Copy', '').trim();
+            navigator.clipboard.writeText(text).then(() => {
+                btn.textContent = 'Copied!';
+                btn.style.background = 'var(--green)';
+                btn.style.color = '#000';
+                setTimeout(() => {
+                    btn.textContent = 'Copy';
+                    btn.style.background = '';
+                    btn.style.color = '';
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
